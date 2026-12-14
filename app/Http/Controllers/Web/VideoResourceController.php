@@ -184,15 +184,21 @@ class VideoResourceController extends Controller
     {
         return $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-            'video_url' => ['required', 'url', 'max:2048'],
-            'thumbnail_url' => ['nullable', 'url', 'max:2048'],
+            'description' => ['nullable', 'string', 'max:200'],
+            'video_url' => ['required', 'url:http,https', 'max:2048'],
+            'thumbnail_url' => ['nullable', 'url:http,https', 'max:2048'],
             'thumbnail' => ['nullable', 'image', 'max:5120'],
             'is_active' => ['boolean'],
             'publish_now' => ['boolean'],
             'targets' => ['required', 'array', 'min:1'],
             'targets.*.target_type' => ['required', Rule::in(['all', 'region', 'scholarship_program', 'program', 'school'])],
             'targets.*.target_id' => ['nullable', 'string', 'max:255'],
+        ], [
+            'title.max' => 'Please shorten the title.',
+            'description.max' => 'Please shorten the description.',
+            'video_url.max' => 'Please use a shorter video link.',
+            'thumbnail_url.max' => 'Please use a shorter preview image link.',
+            'targets.*.target_id.max' => 'The selected audience is invalid.',
         ]);
     }
 

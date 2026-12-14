@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\SchoolRequest;
 use App\Models\CurriculumReplication;
+use App\Models\LocationCity;
 use App\Models\SchoolCampusCourseCurriculums;
 use App\Models\SchoolCampuses;
 use App\Models\Schools;
@@ -15,6 +16,7 @@ use App\Support\GradingSystem;
 use App\Support\SystemPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -30,7 +32,7 @@ class SchoolController extends Controller
         $schoolDetail = null;
 
         if ($id = request('id')) {
-            $school = SchoolCampuses::with([
+            $school = SchoolCampuses::notDeleted()->with([
                 'courses.subjects' => fn ($q) => $q->where('is_delete', false),
                 'courses' => fn ($q) => $q->where('is_delete', false),
                 'courses.specializations' => fn ($q) => $q->where('is_delete', false)->where('is_active', true),
@@ -38,7 +40,7 @@ class SchoolController extends Controller
                 'info' => fn ($q) => $q->select(['id', 'campus_id', 'dean', 'registrar', 'contact', 'email'])->where('is_delete', false),
                 'semesters' => fn ($q) => $q->where('is_delete', false),
                 'address',
-            ])->find($id);
+            ])->findOrFail($id);
 
             // Convert entire object recursively to plain arrays
             $schoolDetail = $school ? json_decode(json_encode($school), true) : null;
@@ -46,17 +48,17 @@ class SchoolController extends Controller
 
         return Inertia::render('Web/schoolPage', [
             // table shool
-            'universities' => $ref->getSchools('table', $request->input('search')),
+            'universities' => fn () => $ref->getSchools('table', $request->input('search')),
             // option ref
-            'classOption' => $ref->getRefs('option', null, null, 'Class'),
-            'classificationOption' => $ref->getRefs('option', null, null, 'Term Type'),
-            'agencyOption' => $ref->getAgencies(false),
-            'gradingOption' => collect($ref->getRefs('option', null, null, 'Grading System'))
+            'classOption' => fn () => $ref->getRefs('option', null, null, 'Class'),
+            'classificationOption' => fn () => $ref->getRefs('option', null, null, 'Term Type'),
+            'agencyOption' => fn () => $ref->getAgencies(false),
+            'gradingOption' => fn () => collect($ref->getRefs('option', null, null, 'Grading System'))
                 ->filter(fn ($option) => in_array($option['name'] ?? null, GradingSystem::SUPPORTED, true))
                 ->values(),
-            'courseOption' => $ref->getCourses('option'),
-            'subClassOption' => $ref->getRefs('option', null, 'Subject', null),
-            'semesterOption' => request('semesterType')
+            'courseOption' => fn () => $ref->getCourses('option'),
+            'subClassOption' => fn () => $ref->getRefs('option', null, 'Subject', null),
+            'semesterOption' => fn () => request('semesterType')
                 ? $ref->getRefs('option', null, null, request('semesterType'))
                 : null,
             // search
@@ -65,7 +67,7 @@ class SchoolController extends Controller
                 : [],
             'schoolDetail' => $schoolDetail,
             'subjectDetail' => request('campusCourseId')
-                ? SchoolCampusCourseCurriculums::with([
+                ? SchoolCampusCourseCurriculums::whereHas('course.campus', fn ($campus) => $campus->notDeleted())->with([
                     'subjects' => fn ($q) => $q->select(
                         'id',
                         'curriculum_id',
@@ -105,7 +107,7 @@ class SchoolController extends Controller
                     ->toArray()
                 : null,
             'regionAccess' => request('id') ?
-                SchoolCampuses::when(Auth::check() && $permissions->shouldScopeToRegion($user), function ($query) use ($permissions, $user) {
+                SchoolCampuses::notDeleted()->when(Auth::check() && $permissions->shouldScopeToRegion($user), function ($query) use ($permissions, $user) {
                     $query->whereHas('address', function ($q) use ($permissions, $user) {
                         $q->where('region_code', $permissions->regionCodeFor($user));
                     });
@@ -142,7 +144,7 @@ class SchoolController extends Controller
                     ])
                     ->where('user_id', Auth::id())
                     ->whereHas('curriculum.course.campus', function ($q) {
-                        $q->where('school_id', request('schoolId'));
+                        $q->notDeleted()->where('school_id', request('schoolId'));
                     })
                     ->get()
                     ->map(fn ($q) => [
@@ -157,36 +159,40 @@ class SchoolController extends Controller
     {
         $data = $request->validated();
 
-        $school = Schools::create([
-            'name' => Str::lower($data['name']),
-            'shortcut' => $data['abbreviation'],
-            'reference_id' => $data['class']['id'],
-            'created_by' => Auth::user()->profile->fullname,
-        ]);
-
-        foreach ($data['campuses'] as $campus) {
-            $slice = explode('-', $campus['address']['id']);
-            $sliceName = explode(',', $campus['address']['name']);
-            $campusModel = $school->campuses()->create([
-                'is_main' => $campus['main'],
-                'term_id' => $campus['semester']['id'],
-                'name' => isset($campus['name']) ? Str::lower($campus['name']) : null,
-                'agency_id' => $campus['agency']['id'],
-                'grading_id' => $campus['grading']['id'],
-                'generated_name' => isset($campus['name']) ? Str::upper($data['name']).'-'.Str::upper($campus['name']) : Str::upper($data['name']).'-'.Str::of($sliceName[1])->trim()->upper(),
+        $school = DB::transaction(function () use ($data) {
+            $school = Schools::create([
+                'name' => Str::lower($data['name']),
+                'shortcut' => $data['abbreviation'],
+                'reference_id' => $data['class']['id'],
                 'created_by' => Auth::user()->profile->fullname,
             ]);
 
-            $campusModel->address()->create([
+            foreach ($data['campuses'] as $campus) {
+                $slice = explode('-', $campus['address']['id']);
+                $municipality = LocationCity::where('code', $slice[1])->value('name');
+                $campusModel = $school->campuses()->create([
+                    'is_main' => $campus['main'],
+                    'term_id' => $campus['semester']['id'],
+                    'name' => isset($campus['name']) ? Str::lower($campus['name']) : null,
+                    'agency_id' => $campus['agency']['id'],
+                    'grading_id' => $campus['grading']['id'],
+                    'generated_name' => isset($campus['name']) ? Str::upper($data['name']).'-'.Str::upper($campus['name']) : Str::upper($data['name']).'-'.Str::upper($municipality),
+                    'created_by' => Auth::user()->profile->fullname,
+                ]);
 
-                'address' => $campus['street'],
-                'barangay_code' => $slice[0],
-                'municipality_code' => $slice[1],
-                'province_code' => $slice[2],
-                'region_code' => $slice[3],
-                'created_by' => Auth::user()->profile->fullname,
-            ]);
-        }
+                $campusModel->address()->create([
+
+                    'address' => $campus['street'] ?? null,
+                    'barangay_code' => $slice[0],
+                    'municipality_code' => $slice[1],
+                    'province_code' => $slice[2],
+                    'region_code' => $slice[3],
+                    'created_by' => Auth::user()->profile->fullname,
+                ]);
+            }
+
+            return $school;
+        });
         app(RoleBellNotificationService::class)->notifyRegionalAndScholarshipStaff(
             'school_added',
             'New school added',
@@ -209,65 +215,68 @@ class SchoolController extends Controller
         $data = $request->validated();
         $find = Schools::findOrFail($id);
 
-        if ($type == 'form') {
+        DB::transaction(function () use ($data, $find, $type) {
+            if ($type == 'form') {
 
-            $find->update([
-                'name' => $data['name'],
-                'shortcut' => $data['abbreviation'],
-                'reference_id' => $data['class']['id'],
-                'updated_by' => Auth::user()->profile->fullname,
-                'updated_at' => now(),
-            ]);
+                $find->update([
+                    'name' => $data['name'],
+                    'shortcut' => $data['abbreviation'],
+                    'reference_id' => $data['class']['id'],
+                    'updated_by' => Auth::user()->profile->fullname,
+                    'updated_at' => now(),
+                ]);
 
-            foreach ($data['campuses'] as $campus) {
-                $slice = explode('-', $campus['address']['id']);
-                $sliceName = explode(',', $campus['address']['name']);
-                if (! empty($campus['id'])) {
-                    $campusModel = $find->campuses()->find($campus['id']);
-                    $campusModel->update([
-                        'is_main' => $campus['main'],
-                        'term_id' => $campus['semester']['id'],
-                        'agency_id' => $campus['agency']['id'],
-                        'name' => isset($campus['name']) ? Str::lower($campus['name']) : null,
-                        'generated_name' => isset($campus['name']) ? Str::upper($data['name']).'-'.Str::upper($campus['name']) : Str::upper($data['name']).'-'.Str::of($sliceName[1])->trim()->upper(),
-                        'grading_id' => $campus['grading']['id'],
-                        'updated_by' => Auth::user()->profile->fullname,
-                        'updated_at' => now(),
-                    ]);
-                    $campusModel->address()->update([
-                        'address' => $campus['street'],
-                        'barangay_code' => $slice[0],
-                        'municipality_code' => $slice[1],
-                        'province_code' => $slice[2],
-                        'region_code' => $slice[3],
+                foreach ($data['campuses'] as $campus) {
+                    $slice = explode('-', $campus['address']['id']);
+                    $municipality = LocationCity::where('code', $slice[1])->value('name');
+                    if (! empty($campus['id'])) {
+                        $campusModel = $find->campuses()->notDeleted()->findOrFail($campus['id']);
+                        $campusModel->update([
+                            'is_main' => $campus['main'],
+                            'term_id' => $campus['semester']['id'],
+                            'agency_id' => $campus['agency']['id'],
+                            'name' => isset($campus['name']) ? Str::lower($campus['name']) : null,
+                            'generated_name' => isset($campus['name']) ? Str::upper($data['name']).'-'.Str::upper($campus['name']) : Str::upper($data['name']).'-'.Str::upper($municipality),
+                            'grading_id' => $campus['grading']['id'],
+                            'updated_by' => Auth::user()->profile->fullname,
+                            'updated_at' => now(),
+                        ]);
+                        $campusModel->address()->updateOrCreate([], [
+                            'address' => $campus['street'] ?? null,
+                            'barangay_code' => $slice[0],
+                            'municipality_code' => $slice[1],
+                            'province_code' => $slice[2],
+                            'region_code' => $slice[3],
 
-                        'updated_at' => now(),
-                    ]);
-                } else {
-                    $newCampus = $find->campuses()->create([
-                        'is_main' => $campus['main'],
-                        'term_id' => $campus['semester']['id'],
-                        'agency_id' => $campus['agency']['id'],
-                        'generated_name' => isset($campus['name']) ? Str::upper($data['name']).'-'.Str::upper($campus['name']) : Str::upper($data['name']).'-'.Str::of($sliceName[1])->trim()->upper(),
-                        'grading_id' => $campus['grading']['id'],
-                        'created_by' => Auth::user()->profile->fullname,
-                    ]);
+                            'updated_at' => now(),
+                        ]);
+                    } else {
+                        $newCampus = $find->campuses()->create([
+                            'name' => isset($campus['name']) ? Str::lower($campus['name']) : null,
+                            'is_main' => $campus['main'],
+                            'term_id' => $campus['semester']['id'],
+                            'agency_id' => $campus['agency']['id'],
+                            'generated_name' => isset($campus['name']) ? Str::upper($data['name']).'-'.Str::upper($campus['name']) : Str::upper($data['name']).'-'.Str::upper($municipality),
+                            'grading_id' => $campus['grading']['id'],
+                            'created_by' => Auth::user()->profile->fullname,
+                        ]);
 
-                    $newCampus->address()->create([
-                        'address' => $campus['street'],
-                        'barangay_code' => $slice[0],
-                        'municipality_code' => $slice[1],
-                        'province_code' => $slice[2],
-                        'region_code' => $slice[3],
-                        'created_by' => Auth::user()->profile->fullname,
-                    ]);
+                        $newCampus->address()->create([
+                            'address' => $campus['street'] ?? null,
+                            'barangay_code' => $slice[0],
+                            'municipality_code' => $slice[1],
+                            'province_code' => $slice[2],
+                            'region_code' => $slice[3],
+                            'created_by' => Auth::user()->profile->fullname,
+                        ]);
+                    }
                 }
+            } else {
+                $find->update([
+                    'is_active' => $data['isActive'],
+                ]);
             }
-        } else {
-            $find->update([
-                'is_active' => $data['isActive'],
-            ]);
-        }
+        });
         app(RoleBellNotificationService::class)->notifyRegionalAndScholarshipStaff(
             'school_updated',
             'School updated',
@@ -286,21 +295,34 @@ class SchoolController extends Controller
 
     public function destroy($id, $type)
     {
+        $campus = SchoolCampuses::notDeleted()->find($id);
+        if (! $campus) {
+            return redirect()->route('academic.universities')->withErrors([
+                'campus' => 'This campus is no longer available. Please refresh the school list.',
+            ]);
+        }
+
+        $permissions = app(SystemPermissions::class);
+        $user = Auth::user();
+        if ($permissions->shouldScopeToRegion($user)
+            && (! $permissions->regionCodeFor($user)
+                || ! $campus->address()->where('region_code', $permissions->regionCodeFor($user))->exists())) {
+            return redirect()->route('academic.universities')->withErrors([
+                'campus' => 'You do not have permission to delete campuses outside your assigned region.',
+            ]);
+        }
+
         try {
-            $university = SchoolCampuses::findOrFail($id);
-            $university->is_delete = true;
-            $university->save();
+            DB::transaction(function () use ($campus) {
+                $school = Schools::whereKey($campus->school_id)->lockForUpdate()->firstOrFail();
+                $campus->update(['is_delete' => true]);
 
-            $school = Schools::withCount(['campuses' => fn ($q) => $q->where('is_delete', false)])
-                ->where('id', $university->school_id)
-                ->first();
+                if (! $school->campuses()->notDeleted()->exists()) {
+                    $school->update(['is_delete' => true]);
+                }
+            });
 
-            if ($school && $school->campuses_count === 0) {
-                $school->is_delete = true;
-                $school->save();
-            }
-
-            return redirect()->back()->with('flash', [
+            return redirect()->route('academic.universities')->with('flash', [
                 'status' => 'success',
                 'title' => 'School Campus Deleted',
                 'message' => 'School campus successfully deleted.',
@@ -311,10 +333,8 @@ class SchoolController extends Controller
                 'error' => $e->getMessage(),
             ]);
 
-            return redirect()->back()->with('flash', [
-                'status' => 'error',
-                'title' => 'Something went wrong',
-                'message' => 'Please report this to Administrator.',
+            return redirect()->route('academic.universities', ['id' => $campus->id])->withErrors([
+                'campus' => 'Unable to delete this campus. Please try again. If the problem continues, contact an administrator.',
             ]);
         }
     }

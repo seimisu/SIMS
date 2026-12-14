@@ -47,7 +47,7 @@ class SchoolCampusCurriculumRequest extends FormRequest
                     'multi.*.yearNumber' => ['nullable'],
                     'multi.*.subjects' => ['required', 'array'],
                     'multi.*.subjects.*.id' => ['nullable'],
-                    'multi.*.subjects.*.name' => ['required'],
+                    'multi.*.subjects.*.name' => ['required', 'string', 'max:200'],
                     'multi.*.subjects.*.semester_array' => ['nullable', 'array'],
                     'multi.*.subjects.*.class_array' => ['required', 'array'],
                     'multi.*.subjects.*.subjectCode' => ['required'],
@@ -67,7 +67,8 @@ class SchoolCampusCurriculumRequest extends FormRequest
     {
         return [
             'multi.*.subjects' => 'Please make sure to add subjects before proceeding.',
-            'multi.*.subjects.*.name' => 'Please provide the subject name.',
+            'multi.*.subjects.*.name.required' => 'Please provide the subject name.',
+            'multi.*.subjects.*.name.max' => 'The subject description must not exceed 200 characters.',
             'multi.*.subjects.*.class_array' => 'Please select a subject class. ',
             'multi.*.subjects.*.subjectCode' => 'Please enter the subject code.',
             'multi.*.subjects.*.unit' => 'Please specify the number of units.',
@@ -78,6 +79,53 @@ class SchoolCampusCurriculumRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator) {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            foreach ($this->input('multi', []) as $index => $curriculum) {
+                $subjectKeys = [];
+                foreach ($curriculum['subjects'] ?? [] as $subjectIndex => $subject) {
+                    $code = Str::lower(trim((string) ($subject['subjectCode'] ?? '')));
+                    $semesterId = $subject['semester_array']['id'] ?? null;
+                    $year = (string) ($subject['year'] ?? '');
+                    $key = json_encode([$semesterId, $year, $code]);
+                    $field = "multi.{$index}.subjects.{$subjectIndex}.subjectCode";
+                    $message = 'This subject code already exists in this curriculum, year level, and semester. Select all applicable specializations on one subject row.';
+
+                    $unchanged = ! empty($curriculum['id']) && ! empty($subject['id'])
+                        && DB::table('school_campus_course_curriculum_subjects')
+                            ->where('id', $subject['id'])
+                            ->where('curriculum_id', $curriculum['id'])
+                            ->where('semester_id', $semesterId)
+                            ->whereRaw("COALESCE(year::text, '') = ?", [$year])
+                            ->whereRaw('LOWER(BTRIM(subject_code)) = ?', [$code])
+                            ->where('is_delete', false)
+                            ->exists();
+
+                    if (isset($subjectKeys[$key]) && ! ($subjectKeys[$key] && $unchanged)) {
+                        $validator->errors()->add($field, $message);
+
+                        continue;
+                    }
+                    $subjectKeys[$key] = $unchanged;
+
+                    if (! empty($curriculum['id']) && ! $unchanged) {
+                        $exists = DB::table('school_campus_course_curriculum_subjects')
+                            ->where('curriculum_id', $curriculum['id'])
+                            ->where('semester_id', $semesterId)
+                            ->whereRaw("COALESCE(year::text, '') = ?", [$year])
+                            ->whereRaw('LOWER(BTRIM(subject_code)) = ?', [$code])
+                            ->where('is_delete', false)
+                            ->when($subject['id'] ?? null, fn ($query, $id) => $query->where('id', '!=', $id))
+                            ->exists();
+                        if ($exists) {
+                            $validator->errors()->add($field, $message);
+                        }
+                    }
+                }
+            }
+
             $seen = [];
 
             foreach ($this->input('multi', []) as $index => $curriculum) {

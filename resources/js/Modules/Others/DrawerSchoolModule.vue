@@ -1,5 +1,5 @@
 <template>
-    <DefaultDrawer v-model:visible="drawer" size="!w-[50rem]">
+    <DefaultDrawer v-if="page.props.schoolDetail" v-model:visible="drawer" size="!w-[50rem]">
         <template #header>
             <div class="flex items-center gap-2 !sticky !top-0 text-slate-900 dark:text-gray-100">
                 <div class="">
@@ -24,7 +24,7 @@
                         </div>
 
                         <DefaultButton
-                            v-if="canManageSchools"
+                            v-if="can('schools.delete')"
                             rounded
                             text
                             size="small"
@@ -190,6 +190,11 @@
                                 v-else
                                 v-model="detailsForm.contact"
                                 placeholder="School Contact No."
+                                type="tel"
+                                inputmode="numeric"
+                                :maxlength="11"
+                                pattern="[0-9]{1,11}"
+                                message="Enter up to 11 digits."
                             >
                             </TextInput>
                         </div>
@@ -295,9 +300,9 @@
                                     <TextInput v-model="specialization.name" label="Name" placeholder="e.g. Web Development" />
                                     <TextInput v-model="specialization.code" label="Code" placeholder="e.g. WEB" />
                                     <TextInput v-model="specialization.starts_at_year" type="number" min="1" :max="courseForm.years" label="Starts at year" />
-                                    <DefaultButton :icon="IconX" severity="danger" text tooltip="Remove specialization" @click="courseForm.specializations.splice(index, 1)" />
+                                    <DefaultButton type="button" :icon="IconX" severity="danger" text tooltip="Remove specialization" @click="courseForm.specializations.splice(index, 1)" />
                                 </div>
-                                <DefaultButton label="Add specialization" :icon="IconPlus" severity="secondary" outlined @click="courseForm.specializations.push({ id: null, name: null, code: null, starts_at_year: 1 })" />
+                                <DefaultButton type="button" label="Add specialization" :icon="IconPlus" severity="secondary" outlined @click="courseForm.specializations.push({ id: null, name: null, code: null, starts_at_year: 1 })" />
                             </div>
                         </template>
                     </ToolbarModule>
@@ -675,7 +680,7 @@
                 <div v-if="page.props?.schoolDetail?.semesters?.length" class="flex flex-col gap-2">
                     <div class="text-xs font-semibold uppercase text-slate-500 dark:text-gray-400">Configured periods</div>
                     <div
-                        v-for="period in page.props.schoolDetail.semesters"
+                        v-for="period in sortedPeriods"
                         :key="period.id"
                         class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 px-3 py-2 dark:border-gray-700"
                     >
@@ -690,20 +695,12 @@
                         <div class="flex items-center gap-2">
                             <span :class="periodStatusClass(period.status)">{{ period.status || "draft" }}</span>
                             <DefaultButton
-                                v-if="period.status !== 'open'"
+                                v-if="can('schools.update')"
+                                type="button"
                                 size="small"
-                                label="Open"
-                                severity="success"
+                                label="Edit"
                                 outlined
-                                @click="changePeriodStatus(period, 'open')"
-                            />
-                            <DefaultButton
-                                v-else
-                                size="small"
-                                label="Close"
-                                severity="secondary"
-                                outlined
-                                @click="changePeriodStatus(period, 'closed')"
+                                @click="editPeriodDeadline(period)"
                             />
                         </div>
                     </div>
@@ -741,12 +738,31 @@
         </template>
     </DefaultDialog>
     <DefaultDialog
+        v-model:visible="deadlineDialog"
+        :icon="IconCalendarWeek"
+        title="Edit Academic Period"
+        :description="deadlinePeriodLabel"
+        button-label="Save changes"
+        :loading="deadlineForm.processing"
+        @submit-form="savePeriodDeadline"
+    >
+        <template #forms>
+            <div class="px-3 py-5">
+                <DatePickerInput v-model="deadlineForm.submissionDate" label="Submission Deadline" />
+                <SelectInput v-model="deadlineForm.status" label="Status" :options="editPeriodStatusOptions" />
+                <p class="mt-2 text-xs text-slate-500">Opening this period closes any other open period for this campus.</p>
+                <DefaultMessages v-if="deadlineForm.hasErrors" message-type="error" :message="deadlineForm.errors" />
+            </div>
+        </template>
+    </DefaultDialog>
+    <DefaultDialog
         v-model:visible="subjectDialog"
         :icon="IconBook2"
         :loading="curriculumForm.processing"
         width-set="lg:!w-[70%]"
         :submit-form="submitCurriculum"
         :title="selectedRow?.course?.name"
+        button-label="Save changes"
         @submit-form="submitCurriculum"
         :hide-footer="!canManageSchools || curriculumForm.multi.length === 0"
         absolute-div
@@ -774,7 +790,7 @@
                             </span>
                         </Tab>
                         <div class="flex items-end">
-                            <DefaultButton
+                            <DefaultButton type="button"
                                 v-if="canManageSchools"
                                 size="small"
                                 rounded
@@ -806,7 +822,7 @@
                                         <TextInput v-model="curItem.elective_limit" type="number" min="0" placeholder="No limit" :disabled="!canManageSchools" />
                                     </div>
                                 </div>
-                                <DefaultButton
+                                <DefaultButton type="button"
                                     v-if="canManageSchools && curItem.id"
                                     label="Make template"
                                     size="small"
@@ -822,7 +838,7 @@
                                             <SelectInput v-model="templateForm.select" :options="page.props?.templateOptions" clearable placeholder="Select" />
                                         </div>
                                     </div>
-                                    <DefaultButton
+                                    <DefaultButton type="button"
                                         v-if="canManageSchools"
                                         size="small"
                                         :disabled="loading.paste"
@@ -832,8 +848,7 @@
                                     />
                                 </template>
                                 <div class="flex-1"></div>
-                                <DefaultButton v-if="canManageSchools" label="Save changes" size="small" :icon="IconCheck" :loading="curriculumForm.processing" @click="submitCurriculum" />
-                                <DefaultButton
+                                <DefaultButton type="button"
                                     v-if="canManageSchools"
                                     label="Delete curriculum"
                                     size="small"
@@ -1127,6 +1142,7 @@
                                                                         "
                                                                         capitalize
                                                                         label="Description"
+                                                                        :maxlength="200"
                                                                     >
                                                                     </TextInput>
                                                                 </div>
@@ -1159,7 +1175,7 @@
                                                                 <div
                                                                     class="order-last w-auto pt-5 gap-1 justify-start flex items-end h-full"
                                                                 >
-                                                                    <DefaultButton
+                                                                    <DefaultButton type="button"
                                                                         v-if="canManageSchools"
                                                                         size="small"
                                                                         rounded
@@ -1192,7 +1208,7 @@
                                                                         tooltip="Unlock to edit"
                                                                     />
 
-                                                                    <DefaultButton
+                                                                    <DefaultButton type="button"
                                                                         v-if="canManageSchools"
                                                                         size="small"
                                                                         rounded
@@ -1234,7 +1250,7 @@
                                                         <Divider
                                                             type="dashed"
                                                         ></Divider>
-                                                        <DefaultButton
+                                                        <DefaultButton type="button"
                                                             v-if="canManageSchools"
                                                             size="small"
                                                             :icon="IconPlus"
@@ -1264,7 +1280,7 @@
                         <div class="text-sm font-semibold">No curriculum configured</div>
                         <div class="text-xs text-gray-500 dark:text-gray-400">This program does not currently have a curriculum.</div>
                     </div>
-                    <DefaultButton v-if="canManageSchools" label="Add curriculum" size="small" :icon="IconPlus" @click="addCurriculum" />
+                    <DefaultButton type="button" v-if="canManageSchools" label="Add curriculum" size="small" :icon="IconPlus" @click="addCurriculum" />
                 </div>
             </div>
         </template>
@@ -1352,7 +1368,7 @@ const selectedRow = ref(null);
 const menu = ref(null);
 const menuGrade = ref(null);
 const hideRemoveButton = ref("create");
-const { canAny } = usePermissions();
+const { can, canAny } = usePermissions();
 const canManageSchools = computed(() =>
     canAny([
         "schools.create",
@@ -1477,6 +1493,57 @@ const semesterForm = useForm({
     submissionDate: null,
     status: { id: "draft", name: "Draft" },
 });
+const sortedPeriods = computed(() => {
+    const termOrder = (name = "") => {
+        const normalized = name.toLowerCase();
+        if (/summer|mid.?year/.test(normalized)) return 99;
+        const ordinal = normalized.match(/\d+/);
+        if (ordinal) return Number(ordinal[0]);
+        return ["first", "second", "third", "fourth"].findIndex((word) => normalized.includes(word)) + 1 || 98;
+    };
+    return [...(page.props.schoolDetail?.semesters ?? [])].sort((a, b) =>
+        String(b.school_year ?? "").localeCompare(String(a.school_year ?? ""))
+        || termOrder(a.semester_array?.name) - termOrder(b.semester_array?.name)
+        || String(a.semester_array?.name ?? "").localeCompare(String(b.semester_array?.name ?? ""), undefined, { numeric: true })
+        || a.id - b.id,
+    );
+});
+const deadlineDialog = ref(false);
+const deadlinePeriodId = ref(null);
+const deadlinePeriodLabel = ref("");
+const deadlineForm = useForm({ submissionDate: null, status: null });
+const editPeriodStatusOptions = ref([]);
+const editPeriodDeadline = (period) => {
+    semesterForm.clearErrors();
+    deadlineForm.resetAndClearErrors();
+    deadlinePeriodId.value = period.id;
+    editPeriodStatusOptions.value = [
+        ...(period.status === "draft" ? [{ id: "draft", name: "Draft" }] : []),
+        { id: "open", name: "Open" },
+        { id: "closed", name: "Closed" },
+    ];
+    deadlineForm.status = editPeriodStatusOptions.value.find((option) => option.id === period.status) ?? null;
+    deadlinePeriodLabel.value = `${period.semester_array?.name ?? "Semester"} / AY ${period.school_year}`;
+    const date = period.submission_date?.slice(0, 10);
+    deadlineForm.submissionDate = date ? new Date(`${date}T00:00:00`) : null;
+    deadlineDialog.value = true;
+};
+const savePeriodDeadline = () => {
+    if (!can("schools.update")) return;
+    deadlineForm.transform(({ submissionDate, status }) => ({
+        status: status?.id ?? status,
+        submissionDate: submissionDate instanceof Date
+            ? `${submissionDate.getFullYear()}-${String(submissionDate.getMonth() + 1).padStart(2, "0")}-${String(submissionDate.getDate()).padStart(2, "0")}`
+            : null,
+    })).put(route("campus.semester.update", { id: deadlinePeriodId.value, type: "edit" }), {
+        only: ["schoolDetail", "flash"],
+        preserveScroll: true,
+        onSuccess: () => {
+            deadlineDialog.value = false;
+            toastRef.value.show(page.props.flash);
+        },
+    });
+};
 const periodStatusOptions = [
     { id: "draft", name: "Draft" },
     { id: "open", name: "Open immediately" },
@@ -1847,7 +1914,7 @@ const UpdateDetailsForm = () => {
 };
 
 const submitCurriculum = () => {
-    if (!canManageSchools.value) return;
+    if (!canManageSchools.value || curriculumForm.processing) return;
 
     curriculumForm.post(route("campus.curriculum.store"), {
         onSuccess: () => {
@@ -2036,6 +2103,7 @@ const deleteRow = (res) => {
             });
             break;
         case "campus":
+            if (!can("schools.delete")) return;
             props.confirmRef.popupDialog(() => {
                 router.delete(
                     route("academic.universities.destroy", {
@@ -2047,8 +2115,19 @@ const deleteRow = (res) => {
                             toastRef.value.show(page.props.flash);
                             drawer.value = false;
                         },
+                        onError: (errors) => {
+                            toastRef.value.show({
+                                status: "error",
+                                title: "Unable to delete campus",
+                                message: errors.campus || "Unable to delete this campus. Please try again.",
+                            });
+                        },
                     },
                 );
+            }, {
+                header: "Delete Campus",
+                message: `Delete the campus "${page.props.schoolDetail?.generated_name || "Unnamed campus"}"? If this is the school's last campus, the school will also be removed from the list.`,
+                acceptLabel: "Delete campus",
             });
             break;
         default:
@@ -2127,14 +2206,4 @@ watch(
     },
 );
 
-const changePeriodStatus = (period, status) => {
-    router.put(
-        route("campus.semester.update", { id: period.id, type: "status" }),
-        { status },
-        {
-            preserveScroll: true,
-            onSuccess: () => toastRef.value.show(page.props.flash),
-        },
-    );
-};
 </script>

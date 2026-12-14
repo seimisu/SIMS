@@ -73,7 +73,7 @@
                             <SelectInput
                                 v-model="universityForm.class"
                                 :options="page.props.classOption"
-                                :error-mark="universityForm.errors.class"
+                                :error-mark="universityForm.errors.class || universityForm.errors['class.id']"
                                 label="Class"
                                 clearable
                             >
@@ -138,7 +138,7 @@
                                             :error-mark="
                                                 universityForm.errors[
                                                     `campuses.${index}.semester`
-                                                ]
+                                                ] || universityForm.errors[`campuses.${index}.semester.id`]
                                             "
                                             :options="
                                                 page.props.classificationOption
@@ -155,7 +155,7 @@
                                             :error-mark="
                                                 universityForm.errors[
                                                     `campuses.${index}.grading`
-                                                ]
+                                                ] || universityForm.errors[`campuses.${index}.grading.id`]
                                             "
                                             :options="page.props.gradingOption"
                                             label="Grading System"
@@ -171,7 +171,7 @@
                                         :error-mark="
                                             universityForm.errors[
                                                 `campuses.${index}.agency`
-                                            ]
+                                            ] || universityForm.errors[`campuses.${index}.agency.id`]
                                         "
                                         :options="page.props.agencyOption"
                                         label="Regional Office"
@@ -196,7 +196,8 @@
                                         :error-mark="
                                             universityForm.errors[
                                                 `campuses.${index}.address`
-                                            ]
+                                            ] || universityForm.errors[`campuses.${index}.address.id`]
+                                              || universityForm.errors[`campuses.${index}.address.name`]
                                         "
                                         :options="page.props.resultSearch"
                                         placeholder="Find by Barangay, City, Province, or Region"
@@ -590,7 +591,9 @@
                                 <div class="capitalize">
                                     {{
                                         prop.data.name ??
-                                        prop.data.address.municipality.name
+                                        prop.data.address?.municipality?.name ??
+                                        prop.data.generated_name ??
+                                        "Unnamed campus"
                                     }}
                                 </div>
 
@@ -806,7 +809,7 @@ const confirmRef = ref(null);
 const drawerRef = ref(false);
 const menu = ref(null);
 
-const { canAny } = usePermissions();
+const { can, canAny } = usePermissions();
 const canManageSchools = computed(() =>
     canAny([
         "schools.create",
@@ -911,14 +914,16 @@ const menuItems = computed(() => {
                 });
             },
         },
-        {
-            label: "Delete",
+        ...(can("schools.delete") ? (selectedRow.value.campuses ?? [selectedRow.value]).map((campus) => ({
+            label: selectedRow.value.campuses
+                ? `Delete campus: ${campus.name || campus.generated_name || "Unnamed campus"}`
+                : "Delete campus",
             icon: IconTrash,
             class: "text-red-500",
             command: () => {
-                deleteRow(selectedRow.value.id);
+                deleteRow(campus);
             },
-        },
+        })) : []),
     ];
 });
 
@@ -955,8 +960,8 @@ const toggleModal = (res) => {
                                 ? new Date(element.end_date)
                                 : null,
                             name: element.name,
-                            street: element.address.address,
-                            address: element.address.full_address,
+                            street: element.address?.address ?? null,
+                            address: element.address?.full_address ?? null,
                             main: element.is_main,
                         });
                     });
@@ -969,12 +974,22 @@ const toggleModal = (res) => {
     }
 };
 
-const deleteRow = () => {
-    toastRef.value.show({
-        status: "info",
-        title: "Unable to delete school",
-        message:
-            "You don’t have permission to access or modify campuses outside your assigned region.",
+const deleteRow = (campus) => {
+    if (!can("schools.delete")) return;
+    confirmRef.value.popupDialog(() => {
+        router.delete(route("academic.universities.destroy", { id: campus.id, type: "delete" }), {
+            preserveScroll: true,
+            onSuccess: () => toastRef.value.show(page.props.flash),
+            onError: (errors) => toastRef.value.show({
+                status: "error",
+                title: "Unable to delete campus",
+                message: errors.campus || "Unable to delete this campus. Please try again.",
+            }),
+        });
+    }, {
+        header: "Delete Campus",
+        message: `Delete the campus "${campus.generated_name || campus.name || "Unnamed campus"}"? If this is the school's last campus, the school will also be removed from the list.`,
+        acceptLabel: "Delete campus",
     });
 };
 
