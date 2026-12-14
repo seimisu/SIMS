@@ -7,7 +7,7 @@ use App\Models\ScholarTerm;
 use App\Models\studentLandbankRequest;
 use App\Models\StudentProfileRequest;
 use App\References\ListClass;
-use App\Services\Notifications\RoleBellNotificationService;
+use App\Services\Notifications\UserAlerts;
 use App\Support\SystemPermissions;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -84,7 +84,7 @@ class HandleInertiaRequests extends Middleware
         $permissions = app(SystemPermissions::class);
 
         if ($permissions->isRegionalRole($user)) {
-            app(RoleBellNotificationService::class)->notifyRegionalScholarSubmissions();
+            app(UserAlerts::class)->notifyRegionalScholarSubmissions();
         }
 
         $menu = $this->menu?->getMenu('sidebar');

@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\ListReferences;
 use App\Models\VideoResource;
-use App\Services\Notifications\RoleBellNotificationService;
+use App\Services\Notifications\UserAlerts;
 use App\Support\LibraryAccess;
 use App\Support\SystemPermissions;
 use App\Support\UploadedFileHash;
@@ -92,7 +92,7 @@ class VideoResourceController extends Controller
         ]);
 
         $this->syncTargets($resource, app(LibraryAccess::class)->authorizeTargets($data['targets'] ?? [], Auth::user()));
-        app(RoleBellNotificationService::class)->notifyRegionalAndScholarshipStaff(
+        app(UserAlerts::class)->notifyRegionalAndScholarshipStaff(
             'video_added',
             'New video added',
             "{$resource->title} was added to the video library.",
@@ -133,7 +133,7 @@ class VideoResourceController extends Controller
         $videoResource->update($payload);
 
         $this->syncTargets($videoResource, app(LibraryAccess::class)->authorizeTargets($data['targets'] ?? [], Auth::user()));
-        app(RoleBellNotificationService::class)->notifyRegionalAndScholarshipStaff(
+        app(UserAlerts::class)->notifyRegionalAndScholarshipStaff(
             'video_updated',
             'Video updated',
             "{$videoResource->title} was updated in the video library.",

@@ -10,7 +10,7 @@ use App\Models\SchoolCampusCourses;
 use App\Models\SchoolCampusCourseSpecialization;
 use App\Models\SchoolCampuses;
 use App\Models\User;
-use App\Notifications\UpdateCurriculumNotification;
+use App\Notifications\CurriculumUpdated;
 use App\Support\PostgresSequenceSynchronizer;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -111,7 +111,7 @@ class SchoolCampusCurriculumController extends Controller
 
         if ($user->role->name == 'School Coordinator') {
             $campus = SchoolCampuses::notDeleted()->find($user->school_id);
-            Notification::send(User::whereHas('role', fn ($q) => $q->where('slug', 'regional staff'))->whereHas('profile', fn ($q) => $q->where('agency_id', $campus->agency_id))->get(), new UpdateCurriculumNotification($user->profile->fullname, $request->program['abbreviation'], $campus->generated_name));
+            Notification::send(User::whereHas('role', fn ($q) => $q->where('slug', 'regional staff'))->whereHas('profile', fn ($q) => $q->where('agency_id', $campus->agency_id))->get(), new CurriculumUpdated($user->profile->fullname, $request->program['abbreviation'], $campus->generated_name));
         }
 
         return redirect()->back()->with('flash', [

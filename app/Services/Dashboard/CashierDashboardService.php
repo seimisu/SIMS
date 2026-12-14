@@ -3,7 +3,7 @@
 namespace App\Services\Dashboard;
 
 use App\Models\Batches;
-use App\Services\Payroll\PayrollMonthlyCreditService;
+use App\Services\Payroll\StipendCredit;
 use App\Support\SystemPermissions;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -14,7 +14,7 @@ class CashierDashboardService
 {
     public function render(Request $request, $user, SystemPermissions $permissions)
     {
-        $credits = app(PayrollMonthlyCreditService::class);
+        $credits = app(StipendCredit::class);
         $approvedBatches = Batches::query()
             ->whereNull('deleted_at')
             ->where(function ($query) {

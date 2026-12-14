@@ -11,7 +11,7 @@ use App\Models\SchoolCampuses;
 use App\Models\Schools;
 use App\References\ListClass;
 use App\References\LocationClass;
-use App\Services\Notifications\RoleBellNotificationService;
+use App\Services\Notifications\UserAlerts;
 use App\Support\GradingSystem;
 use App\Support\SystemPermissions;
 use Illuminate\Http\Request;
@@ -193,7 +193,7 @@ class SchoolController extends Controller
 
             return $school;
         });
-        app(RoleBellNotificationService::class)->notifyRegionalAndScholarshipStaff(
+        app(UserAlerts::class)->notifyRegionalAndScholarshipStaff(
             'school_added',
             'New school added',
             "{$school->name} was added to the school list.",
@@ -277,7 +277,7 @@ class SchoolController extends Controller
                 ]);
             }
         });
-        app(RoleBellNotificationService::class)->notifyRegionalAndScholarshipStaff(
+        app(UserAlerts::class)->notifyRegionalAndScholarshipStaff(
             'school_updated',
             'School updated',
             "{$find->name} was updated in the school list.",

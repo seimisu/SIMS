@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\SchoolCampusSemesterRequest;
 use App\Models\SchoolCampuses;
 use App\Models\SchoolCampusSemesters;
-use App\Services\Academic\CampusAcademicPeriodService;
+use App\Services\Academic\CampusPeriods;
 use App\Support\SystemPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,7 +17,7 @@ class SchoolCampusSemesterController extends Controller
 {
     public function store(
         SchoolCampusSemesterRequest $request,
-        CampusAcademicPeriodService $periods,
+        CampusPeriods $periods,
         SystemPermissions $permissions
     ) {
         $data = $request->validated();
@@ -36,7 +36,7 @@ class SchoolCampusSemesterController extends Controller
         Request $request,
         $id,
         $type,
-        CampusAcademicPeriodService $periods,
+        CampusPeriods $periods,
         SystemPermissions $permissions
     ) {
         abort_unless(in_array($type, ['status', 'deadline', 'edit'], true), 404);

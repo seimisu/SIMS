@@ -7,9 +7,9 @@ use App\Models\AuditLogs;
 use App\Models\ListCourse;
 use App\Models\SchoolCampuses;
 use App\Models\User;
-use App\Notifications\CoordinatorUpdateInfoNotification;
+use App\Notifications\SchoolUpdated;
 use App\References\ListClass;
-use App\Services\Academic\CampusGradeRuleValidator;
+use App\Services\Academic\GradeRules;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -181,7 +181,7 @@ class SchoolCoordinatorController extends Controller
         abort(403, 'Academic periods are managed by regional staff from the Schools page.');
     }
 
-    public function createGrade(Request $request, CampusGradeRuleValidator $validator)
+    public function createGrade(Request $request, GradeRules $validator)
     {
         $campus_id = Auth::user()->school_id;
 
@@ -369,7 +369,7 @@ class SchoolCoordinatorController extends Controller
                 'action' => 'Updated school information',
             ]);
 
-            Notification::send(User::whereHas('role', fn ($q) => $q->where('slug', 'regional staff'))->whereHas('profile', fn ($q) => $q->where('agency_id', $campus->agency_id))->get(), new CoordinatorUpdateInfoNotification(Auth::user()->profile->fullname, 'updateInfoSchool'));
+            Notification::send(User::whereHas('role', fn ($q) => $q->where('slug', 'regional staff'))->whereHas('profile', fn ($q) => $q->where('agency_id', $campus->agency_id))->get(), new SchoolUpdated(Auth::user()->profile->fullname, 'updateInfoSchool'));
 
             return redirect()->back()->with([
                 'flash' => [

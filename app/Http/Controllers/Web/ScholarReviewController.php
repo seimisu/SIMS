@@ -24,11 +24,11 @@ use App\Models\SchoolCampusCourseCurriculums;
 use App\Models\SchoolCampusCourses;
 use App\Models\SchoolCampuses;
 use App\Models\User;
-use App\Notifications\ScholarUploadedNotification;
-use App\Notifications\ValidatedFilesNotification;
+use App\Notifications\ScholarFilesUploaded;
+use App\Notifications\ScholarFilesReviewed;
 use App\References\LocationClass;
-use App\Services\Academic\AcademicRecordEditRules;
-use App\Services\Academic\CampusGradeResolver;
+use App\Services\Academic\RecordEditRules;
+use App\Services\Academic\GradeMatching;
 use App\Support\IdempotencyGuard;
 use App\Support\PostgresSequenceSynchronizer;
 use App\Support\ScholarStatuses;
@@ -313,7 +313,7 @@ class ScholarReviewController extends Controller
 
             foreach ($highTable as $admin) {
                 IdempotencyGuard::forSeconds("scholar-upload-notification:{$uploadedfile->id}:{$admin->id}", 60, fn () => $admin->notify(
-                    new ScholarUploadedNotification(
+                    new ScholarFilesUploaded(
                         Auth::user()->profile->fullname,
                         Auth::user()->profile->agency->name,
                     )
@@ -460,7 +460,7 @@ class ScholarReviewController extends Controller
 
             foreach ($highTable as $admin) {
                 IdempotencyGuard::forSeconds("scholar-validated-notification:{$file->id}:{$admin->id}:{$request['status']}", 60, fn () => $admin->notify(
-                    new ValidatedFilesNotification(
+                    new ScholarFilesReviewed(
                         $request['status'],
                         Auth::user()->profile->fullname,
                     )
@@ -532,7 +532,7 @@ class ScholarReviewController extends Controller
                 abort_unless((int) $termRecord->schoolInfo?->campus_id === (int) Auth::user()->school_id, 403);
             }
 
-            $editRules = app(AcademicRecordEditRules::class);
+            $editRules = app(RecordEditRules::class);
             if (! hash_equals($editRules->version($termRecord), $data['record_version'])) {
                 throw ValidationException::withMessages(['subjects' => 'This academic record changed while you were editing. Reload it before saving.']);
             }
@@ -598,7 +598,7 @@ class ScholarReviewController extends Controller
                     ->update(['is_deleted' => true]);
             }
 
-            $gradeResolver = app(CampusGradeResolver::class);
+            $gradeResolver = app(GradeMatching::class);
 
             foreach ($data['subjects'] as $key => $value) {
                 $isIncomplete = (bool) ($value['is_incomplete'] ?? false);

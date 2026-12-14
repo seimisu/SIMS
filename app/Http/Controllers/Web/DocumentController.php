@@ -8,7 +8,7 @@ use App\Models\DocumentCategory;
 use App\Models\ListReferences;
 use App\Rules\LibraryDocument;
 use App\Rules\UniqueEntryName;
-use App\Services\Notifications\RoleBellNotificationService;
+use App\Services\Notifications\UserAlerts;
 use App\Support\LibraryAccess;
 use App\Support\DocumentFileAccess;
 use App\Support\SystemPermissions;
@@ -113,7 +113,7 @@ class DocumentController extends Controller
         ]);
 
         $this->syncTargets($document, app(LibraryAccess::class)->authorizeTargets($data['targets'] ?? [], Auth::user()));
-        app(RoleBellNotificationService::class)->notifyRegionalAndScholarshipStaff(
+        app(UserAlerts::class)->notifyRegionalAndScholarshipStaff(
             'downloadable_added',
             'New downloadable added',
             "{$document->title} was added to the document library.",
@@ -170,7 +170,7 @@ class DocumentController extends Controller
 
         $document->update($payload);
         $this->syncTargets($document, app(LibraryAccess::class)->authorizeTargets($data['targets'] ?? [], Auth::user()));
-        app(RoleBellNotificationService::class)->notifyRegionalAndScholarshipStaff(
+        app(UserAlerts::class)->notifyRegionalAndScholarshipStaff(
             'downloadable_updated',
             'Downloadable updated',
             "{$document->title} was updated in the document library.",

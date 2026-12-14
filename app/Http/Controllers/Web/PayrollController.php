@@ -12,23 +12,22 @@ use App\Models\ListReferences;
 use App\Models\PayrollBatchRevision;
 use App\Models\Scholars;
 use App\Models\ScholarTerm;
-use App\Services\Payroll\HistoricalPayrollImportService;
-use App\Services\Payroll\PayrollActivityService;
-use App\Services\Payroll\PayrollAllowanceService;
-use App\Services\Payroll\PayrollBatchOptionsService;
-use App\Services\Payroll\PayrollBatchNamingService;
-use App\Services\Payroll\PayrollBatchService;
-use App\Services\Payroll\PayrollDeletionService;
-use App\Services\Payroll\PayrollNotificationService;
-use App\Services\Payroll\PayrollRecipientAttachmentService;
-use App\Services\Payroll\PayrollRecipientRemovalService;
-use App\Services\Payroll\PayrollRecipientService;
-use App\Services\Payroll\PayrollRevisionService;
-use App\Services\Payroll\PayrollSaveService;
-use App\Services\Payroll\PayrollSignatoryService;
-use App\Services\Payroll\PayrollScholarEligibilityService;
-use App\Services\Payroll\PayrollStatusTransitionService;
-use App\Services\Payroll\PayrollStatusService;
+use App\Services\Payroll\HistoricalImport;
+use App\Services\Payroll\ActivityLog;
+use App\Services\Payroll\AllowanceRules;
+use App\Services\Payroll\BatchOptions;
+use App\Services\Payroll\BatchNaming;
+use App\Services\Payroll\BatchAssignment;
+use App\Services\Payroll\PayrollDeletion;
+use App\Services\Payroll\PayrollNotifications;
+use App\Services\Payroll\RecipientAssignment;
+use App\Services\Payroll\RecipientRemoval;
+use App\Services\Payroll\RecipientDetails;
+use App\Services\Payroll\SubmittedPayroll;
+use App\Services\Payroll\RecipientAmounts;
+use App\Services\Payroll\SignatoryOptions;
+use App\Services\Payroll\ScholarEligibility;
+use App\Services\Payroll\PayrollStatus;
 use App\Support\UploadedFileHash;
 use App\Support\SystemPermissions;
 use Carbon\Carbon;
@@ -56,89 +55,84 @@ class PayrollController extends Controller
         return app(SystemPermissions::class);
     }
 
-    private function payrollStatuses(): PayrollStatusService
+    private function payrollStatuses(): PayrollStatus
     {
-        return app(PayrollStatusService::class);
+        return app(PayrollStatus::class);
     }
 
-    private function payrollActivities(): PayrollActivityService
+    private function payrollActivities(): ActivityLog
     {
-        return app(PayrollActivityService::class);
+        return app(ActivityLog::class);
     }
 
-    private function payrollNames(): PayrollBatchNamingService
+    private function payrollNames(): BatchNaming
     {
-        return app(PayrollBatchNamingService::class);
+        return app(BatchNaming::class);
     }
 
-    private function payrollOptions(): PayrollBatchOptionsService
+    private function payrollOptions(): BatchOptions
     {
-        return app(PayrollBatchOptionsService::class);
+        return app(BatchOptions::class);
     }
 
-    private function payrollBatches(): PayrollBatchService
+    private function payrollBatches(): BatchAssignment
     {
-        return app(PayrollBatchService::class);
+        return app(BatchAssignment::class);
     }
 
-    private function payrollAllowances(): PayrollAllowanceService
+    private function payrollAllowances(): AllowanceRules
     {
-        return app(PayrollAllowanceService::class);
+        return app(AllowanceRules::class);
     }
 
-    private function payrollSignatoryService(): PayrollSignatoryService
+    private function payrollSignatoryService(): SignatoryOptions
     {
-        return app(PayrollSignatoryService::class);
+        return app(SignatoryOptions::class);
     }
 
-    private function payrollEligibility(): PayrollScholarEligibilityService
+    private function payrollEligibility(): ScholarEligibility
     {
-        return app(PayrollScholarEligibilityService::class);
+        return app(ScholarEligibility::class);
     }
 
-    private function historicalPayrollImports(): HistoricalPayrollImportService
+    private function historicalPayrollImports(): HistoricalImport
     {
-        return app(HistoricalPayrollImportService::class);
+        return app(HistoricalImport::class);
     }
 
-    private function payrollRevisions(): PayrollRevisionService
+    private function payrollRevisions(): SubmittedPayroll
     {
-        return app(PayrollRevisionService::class);
+        return app(SubmittedPayroll::class);
     }
 
-    private function payrollNotifications(): PayrollNotificationService
+    private function payrollNotifications(): PayrollNotifications
     {
-        return app(PayrollNotificationService::class);
+        return app(PayrollNotifications::class);
     }
 
-    private function payrollRecipientsService(): PayrollRecipientService
+    private function payrollRecipientsService(): RecipientDetails
     {
-        return app(PayrollRecipientService::class);
+        return app(RecipientDetails::class);
     }
 
-    private function payrollRecipientAttachments(): PayrollRecipientAttachmentService
+    private function payrollRecipientAttachments(): RecipientAssignment
     {
-        return app(PayrollRecipientAttachmentService::class);
+        return app(RecipientAssignment::class);
     }
 
-    private function payrollSaves(): PayrollSaveService
+    private function payrollSaves(): RecipientAmounts
     {
-        return app(PayrollSaveService::class);
+        return app(RecipientAmounts::class);
     }
 
-    private function payrollDeletions(): PayrollDeletionService
+    private function payrollDeletions(): PayrollDeletion
     {
-        return app(PayrollDeletionService::class);
+        return app(PayrollDeletion::class);
     }
 
-    private function payrollRecipientRemovals(): PayrollRecipientRemovalService
+    private function payrollRecipientRemovals(): RecipientRemoval
     {
-        return app(PayrollRecipientRemovalService::class);
-    }
-
-    private function payrollStatusTransitions(): PayrollStatusTransitionService
-    {
-        return app(PayrollStatusTransitionService::class);
+        return app(RecipientRemoval::class);
     }
 
     private function logPayrollActivity(
@@ -482,7 +476,7 @@ class PayrollController extends Controller
 
         $activityLogs = $this->visiblePayrollActivityLogs($batch);
         $monthlyCredits = $permissions['canViewCredits'] && $status === 'approved_payroll'
-            ? app(\App\Services\Payroll\PayrollMonthlyCreditService::class)->rowsForBatch($batch)
+            ? app(\App\Services\Payroll\StipendCredit::class)->rowsForBatch($batch)
             : collect();
 
         return [
@@ -542,7 +536,7 @@ class PayrollController extends Controller
 
     private function creditSummary(Batches $batch): array
     {
-        $creditService = app(\App\Services\Payroll\PayrollMonthlyCreditService::class);
+        $creditService = app(\App\Services\Payroll\StipendCredit::class);
 
         if (! $creditService->isCreditEligible($batch)) {
             return [
@@ -569,7 +563,7 @@ class PayrollController extends Controller
             return collect();
         }
 
-        return app(\App\Services\Payroll\PayrollMonthlyCreditService::class)->rowsForBatch($batch);
+        return app(\App\Services\Payroll\StipendCredit::class)->rowsForBatch($batch);
     }
 
     private function payrollActivityLabel(string $action): string
@@ -917,7 +911,7 @@ class PayrollController extends Controller
                 $payrollFileName = $payrollFile->getClientOriginalName();
             }
 
-            $moved = $this->payrollStatusTransitions()->transition(
+            $moved = $this->payrollStatuses()->changeStatus(
                 $lockedBatch,
                 $data['status'],
                 $lockedStatus,
@@ -929,7 +923,7 @@ class PayrollController extends Controller
             );
 
             if ($data['status'] === 'approved_payroll') {
-                app(\App\Services\Payroll\PayrollMonthlyCreditService::class)->ensureForBatch($lockedBatch);
+                app(\App\Services\Payroll\StipendCredit::class)->ensureForBatch($lockedBatch);
             }
 
             return [

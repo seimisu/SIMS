@@ -4,15 +4,14 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\References\LocationClass;
-use App\Services\Scholar\Management\ScholarActivationService;
-use App\Services\Scholar\Management\ScholarGradeRequestService;
-use App\Services\Scholar\Management\ScholarLandbankRequestService;
-use App\Services\Scholar\Management\ScholarManagementDetailsService;
-use App\Services\Scholar\Management\ScholarManagementListService;
-use App\Services\Scholar\Management\ScholarManagementOptionsService;
-use App\Services\Scholar\Management\ScholarManagementUpdateService;
-use App\Services\Scholar\Management\ScholarProfileRequestService;
-use App\Services\Scholar\Management\ScholarTransferService;
+use App\Services\Scholar\Management\ActivationEmail;
+use App\Services\Scholar\Management\ScholarDetails;
+use App\Services\Scholar\Management\ScholarList;
+use App\Services\Scholar\Management\ScholarOptions;
+use App\Services\Scholar\Management\ScholarUpdates;
+use App\Services\Scholar\Requests\GradeRequests;
+use App\Services\Scholar\Requests\LandbankRequests;
+use App\Services\Scholar\Requests\ProfileRequests;
 use App\Support\SystemPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,7 +26,7 @@ class ScholarManagementController extends Controller
         $permissions = app(SystemPermissions::class);
         $user = Auth::user();
 
-        $options = app(ScholarManagementOptionsService::class)->build($request, $permissions);
+        $options = app(ScholarOptions::class)->build($request, $permissions);
 
         $schoolFilter = $options['schoolFilter'];
         $programFilter = $options['programFilter'];
@@ -62,7 +61,7 @@ class ScholarManagementController extends Controller
         return Inertia::render(
             'Web/scholarsPage',
             [
-                'scholars' => app(ScholarManagementListService::class)->paginate(
+                'scholars' => app(ScholarList::class)->paginate(
                     $request,
                     $permissions,
                     $user,
@@ -74,7 +73,7 @@ class ScholarManagementController extends Controller
                     $academicStatusOptions
                 ),
                 'details' => $request->input('id')
-                    ? fn () => app(ScholarManagementDetailsService::class)->find($request->input('id'), $permissions, $user)
+                    ? fn () => app(ScholarDetails::class)->find($request->input('id'), $permissions, $user)
                     : null,
                 'resultSearch' => request('findAddress')
                     ? ($location->getFullAddress(request('findAddress'), false) ?? [])
@@ -165,7 +164,7 @@ class ScholarManagementController extends Controller
             ]);
 
             $decodedId = Hashids::decode($id)[0] ?? 0;
-            $flash = app(ScholarManagementUpdateService::class)->updatePersonal($decodedId, $data);
+            $flash = app(ScholarUpdates::class)->updatePersonal($decodedId, $data);
 
             return redirect()->back()->with('flash', $flash);
         } catch (\Throwable $th) {
@@ -181,7 +180,7 @@ class ScholarManagementController extends Controller
     {
         try {
             $decodedId = Hashids::decode($id)[0] ?? 0;
-            $flash = app(ScholarActivationService::class)->sendActivationLink($decodedId);
+            $flash = app(ActivationEmail::class)->sendActivationLink($decodedId);
         } catch (\Throwable $th) {
             $flash = [
                 'status' => 'error',
@@ -212,7 +211,7 @@ class ScholarManagementController extends Controller
             ], 422);
         }
 
-        $landbank = app(ScholarManagementDetailsService::class)
+        $landbank = app(ScholarDetails::class)
             ->revealLandbank($id, $permissions, $user);
 
         if (! $landbank) {
@@ -229,7 +228,7 @@ class ScholarManagementController extends Controller
             abort(403, 'Unauthorized');
         }
 
-        $flash = app(ScholarProfileRequestService::class)->decide($type, $request->input('data'));
+        $flash = app(ProfileRequests::class)->decide($type, $request->input('data'));
 
         return redirect()->back()->with('flash', $flash);
     }
@@ -241,7 +240,7 @@ class ScholarManagementController extends Controller
             abort(403, 'Unauthorized');
         }
 
-        $flash = app(ScholarLandbankRequestService::class)->decide($type, $request->input('data'));
+        $flash = app(LandbankRequests::class)->decide($type, $request->input('data'));
 
         return redirect()->back()->with('flash', $flash);
     }
@@ -253,7 +252,7 @@ class ScholarManagementController extends Controller
             abort(403, 'Unauthorized');
         }
 
-        $flash = app(ScholarGradeRequestService::class)->decide($type, $request->input('data'));
+        $flash = app(GradeRequests::class)->decide($type, $request->input('data'));
 
         return redirect()->back()->with('flash', $flash);
     }
@@ -267,7 +266,7 @@ class ScholarManagementController extends Controller
                 'course' => 'required',
             ]);
 
-            $flash = app(ScholarTransferService::class)->transferSchool($decodedId, $data);
+            $flash = app(ScholarUpdates::class)->transferSchool($decodedId, $data);
 
             return redirect()->back()->with('flash', $flash);
         } else {

@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Batches;
-use App\Services\Notifications\RoleBellNotificationService;
-use App\Services\Payroll\PayrollActivityService;
-use App\Services\Payroll\PayrollAllowanceCreditService;
-use App\Services\Payroll\PayrollMonthlyCreditService;
-use App\Services\Payroll\PayrollStatusService;
+use App\Services\Notifications\UserAlerts;
+use App\Services\Payroll\ActivityLog;
+use App\Services\Payroll\AllowanceCredit;
+use App\Services\Payroll\StipendCredit;
+use App\Services\Payroll\PayrollStatus;
 use App\Support\SystemPermissions;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -28,9 +28,9 @@ class CashierCreditController extends Controller
         abort_unless(app(SystemPermissions::class)->can(Auth::user(), 'payroll.credits.view'), 403);
 
         $batch = Batches::findOrFail(Hashids::decode($id)[0] ?? 0);
-        abort_unless(app(PayrollStatusService::class)->currentBatchStatus($batch) === 'approved_payroll', 422);
+        abort_unless(app(PayrollStatus::class)->currentBatchStatus($batch) === 'approved_payroll', 422);
 
-        $service = app(PayrollMonthlyCreditService::class);
+        $service = app(StipendCredit::class);
         abort_unless($service->isCreditEligible($batch), 422);
 
         $recipients = $service->recipientRowsForMonth($batch, $month);
@@ -60,10 +60,10 @@ class CashierCreditController extends Controller
         abort_unless(app(SystemPermissions::class)->can(Auth::user(), 'payroll.credits.view'), 403);
 
         $batch = Batches::findOrFail(Hashids::decode($id)[0] ?? 0);
-        abort_unless(app(PayrollStatusService::class)->currentBatchStatus($batch) === 'approved_payroll', 422);
+        abort_unless(app(PayrollStatus::class)->currentBatchStatus($batch) === 'approved_payroll', 422);
 
-        $service = app(PayrollAllowanceCreditService::class);
-        abort_unless(app(PayrollMonthlyCreditService::class)->isCreditEligible($batch), 422);
+        $service = app(AllowanceCredit::class);
+        abort_unless(app(StipendCredit::class)->isCreditEligible($batch), 422);
         $allowances = $service->recipientRowsForBatch($batch);
 
         return response()->json([
@@ -87,7 +87,7 @@ class CashierCreditController extends Controller
 
         $batch = Batches::findOrFail(Hashids::decode($id)[0] ?? 0);
 
-        if (app(PayrollStatusService::class)->currentBatchStatus($batch) !== 'approved_payroll') {
+        if (app(PayrollStatus::class)->currentBatchStatus($batch) !== 'approved_payroll') {
             return redirect()->back()->with('flash', [
                 'status' => 'error',
                 'title' => 'Payroll not approved',
@@ -95,7 +95,7 @@ class CashierCreditController extends Controller
             ]);
         }
 
-        if (! app(PayrollMonthlyCreditService::class)->isCreditEligible($batch)) {
+        if (! app(StipendCredit::class)->isCreditEligible($batch)) {
             return redirect()->back()->with('flash', [
                 'status' => 'error',
                 'title' => 'Payroll not available for deposit',
@@ -119,14 +119,14 @@ class CashierCreditController extends Controller
         }
 
         $result = DB::transaction(function () use ($batch, $data) {
-            $result = app(PayrollAllowanceCreditService::class)->creditSelected(
+            $result = app(AllowanceCredit::class)->creditSelected(
                 $batch,
                 (int) Auth::id(),
                 $data['allowances']
             );
 
             $summary = $result['summary'];
-            app(PayrollActivityService::class)->log(
+            app(ActivityLog::class)->log(
                 $batch,
                 'payroll_allowances_credited',
                 oldStatus: 'pending',
@@ -164,8 +164,8 @@ class CashierCreditController extends Controller
         $term = $request->input('term');
         $schoolYear = $request->input('school_year');
         $creditStatus = $request->input('credit_status');
-        $credits = app(PayrollMonthlyCreditService::class);
-        $allowanceCredits = app(PayrollAllowanceCreditService::class);
+        $credits = app(StipendCredit::class);
+        $allowanceCredits = app(AllowanceCredit::class);
         $baseQuery = Batches::query()
             ->whereNull('deleted_at')
             ->where(function ($query) {
@@ -268,7 +268,7 @@ class CashierCreditController extends Controller
 
         $batchId = Hashids::decode($id)[0] ?? 0;
         $batch = Batches::findOrFail($batchId);
-        $status = app(PayrollStatusService::class)->currentBatchStatus($batch);
+        $status = app(PayrollStatus::class)->currentBatchStatus($batch);
 
         if ($status !== 'approved_payroll') {
             return redirect()->back()->with('flash', [
@@ -293,7 +293,7 @@ class CashierCreditController extends Controller
             }
         }
 
-        $monthlyCredits = app(PayrollMonthlyCreditService::class);
+        $monthlyCredits = app(StipendCredit::class);
 
         if (! $monthlyCredits->isCreditEligible($batch)) {
             return redirect()->back()->with('flash', [
@@ -314,18 +314,18 @@ class CashierCreditController extends Controller
         }
 
         $credit = DB::transaction(function () use ($batch, $month, $data) {
-            $credit = app(PayrollMonthlyCreditService::class)->creditSelected(
+            $credit = app(StipendCredit::class)->creditSelected(
                 $batch,
                 $month,
                 Auth::id(),
                 $data['recipients']
             );
 
-            $totalRecipients = app(PayrollMonthlyCreditService::class)
+            $totalRecipients = app(StipendCredit::class)
                 ->recipientRowsForMonth($batch, $month)
                 ->count();
 
-            app(PayrollActivityService::class)->log(
+            app(ActivityLog::class)->log(
                 $batch,
                 'payroll_month_credited',
                 oldStatus: 'pending',
@@ -341,7 +341,7 @@ class CashierCreditController extends Controller
             return $credit;
         });
 
-        app(RoleBellNotificationService::class)->notifyRegionalPayrollResult(
+        app(UserAlerts::class)->notifyRegionalPayrollResult(
             (string) $batch->region,
             "payroll_month_{$credit->month_no}_credited",
             'Payroll month deposit',

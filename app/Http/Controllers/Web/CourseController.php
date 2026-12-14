@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\CourseRequest;
 use App\Models\ListCourse;
 use App\References\ListClass;
-use App\Services\Notifications\RoleBellNotificationService;
+use App\Services\Notifications\UserAlerts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -31,7 +31,7 @@ class CourseController extends Controller
             'abbreviation' => $data['abbreviation'],
             'created_by'    => Auth::user()->profile->fullname
         ]);
-        app(RoleBellNotificationService::class)->notifyRegionalAndScholarshipStaff(
+        app(UserAlerts::class)->notifyRegionalAndScholarshipStaff(
             'course_added',
             'New course added',
             "{$course->name} was added to the course list.",
@@ -60,7 +60,7 @@ class CourseController extends Controller
                 'updated_by'    => Auth::user()->profile->fullname,
                 'updated_at'    => now()
             ]);
-            app(RoleBellNotificationService::class)->notifyRegionalAndScholarshipStaff(
+            app(UserAlerts::class)->notifyRegionalAndScholarshipStaff(
                 'course_updated',
                 'Course updated',
                 "{$find->name} was updated in the course list.",
