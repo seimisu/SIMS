@@ -256,7 +256,7 @@ import {
     IconShieldLockFilled,
     IconKey,
 } from "@tabler/icons-vue";
-import { Head, router, useForm } from "@inertiajs/vue3";
+import { Head, useForm } from "@inertiajs/vue3";
 import { usePasskeyVerify } from "@laravel/passkeys/vue";
 import GuestLayout from "../../Layouts/GuestLayout.vue";
 import TextInput from "../../Components/inputs/TextInput.vue";
@@ -294,7 +294,7 @@ const {
 } = usePasskeyVerify({
     remember: () => loginForm.remember,
     onSuccess: (response) => {
-        router.visit(response.redirect ?? route("dashboard"));
+        window.location.assign(response.redirect ?? route("dashboard"));
     },
     onError: (error) => {
         console.error("Passkey login failed:", error);
@@ -333,6 +333,7 @@ const submitForm = () => {
             }
 
             loginForm.reset();
+            window.location.reload();
         },
     });
 };
@@ -343,6 +344,7 @@ const submitTwoFactor = () => {
             twoFactorForm.reset();
             useRecoveryCode.value = false;
             twoFactorModal.value = false;
+            window.location.reload();
         },
     });
 };

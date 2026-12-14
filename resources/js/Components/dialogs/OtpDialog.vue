@@ -193,6 +193,7 @@ const loginOtp = (email) => {
         onSuccess: () => {
             verifyForm.clearErrors();
             verifyForm.reset();
+            window.location.reload();
         },
     });
 };

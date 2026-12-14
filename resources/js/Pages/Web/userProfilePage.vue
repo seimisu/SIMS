@@ -411,8 +411,18 @@
                                 </section>
                             </div>
 
-                            <div v-if="form.hasErrors" class="mt-4 space-y-1" role="alert">
-                                <p v-for="(error, field) in form.errors" :key="field" class="text-sm text-red-600 dark:text-red-400">{{ error }}</p>
+                            <div
+                                v-if="form.hasErrors"
+                                class="mt-4 space-y-1"
+                                role="alert"
+                            >
+                                <p
+                                    v-for="(error, field) in form.errors"
+                                    :key="field"
+                                    class="text-sm text-red-600 dark:text-red-400"
+                                >
+                                    {{ error }}
+                                </p>
                             </div>
 
                             <!-- Actions -->
@@ -431,7 +441,10 @@
                                         <span>Cancel</span>
                                     </Button>
 
-                                    <Button type="submit" :loading="form.processing">
+                                    <Button
+                                        type="submit"
+                                        :loading="form.processing"
+                                    >
                                         <IconDeviceFloppy class="h-4 w-4" />
                                         <span>Save changes</span>
                                     </Button>
@@ -778,6 +791,7 @@
             v-model:visible="passkeyDialog"
             :loading="passkeyLoading"
             @submit-form="registerPasskey"
+            :icon="IconFingerprint"
             title="Add a Passkey"
             description="Name this passkey so you can recognize it later. Your device will ask you to confirm its use."
         >
@@ -793,7 +807,7 @@
                     <TextInput
                         label="Passkey Name"
                         v-model="passkeyName"
-                        placeholder="My laptop"
+                        placeholder="Ex. my laptop"
                     />
                 </div>
             </template>
@@ -891,7 +905,7 @@
                 <div
                     class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
                 >
-                    <IconCircleKey class="h-5 w-5" />
+                    <IconCircleKeyFilled class="h-5 w-5" />
                 </div>
 
                 <div class="flex flex-col">
@@ -1087,7 +1101,7 @@ import DefaultMessages from "../../Components/messages/DefaultMessages.vue";
 import DefaultConfirmDialog from "../../Components/dialogs/DefaultConfirmDialog.vue";
 import {
     IconPasswordUser,
-    IconCircleKey,
+    IconCircleKeyFilled,
     IconRefresh,
     IconLoader,
     IconShieldCheck,
@@ -1184,19 +1198,24 @@ const showSaveError = (validation = false) => {
     toast.add({
         severity: "error",
         summary: "Unable to save changes",
-        detail: validation ? "Please check the details you entered." : "Unable to save changes. Please try again.",
+        detail: validation
+            ? "Please check the details you entered."
+            : "Unable to save changes. Please try again.",
         life: 5000,
     });
 };
 const confirmRef = ref(null);
-const confirmDiscard = (onAccept) => confirmRef.value.popupDialog(onAccept, {
-    header: "Unsaved Changes",
-    message: "You have unsaved changes. Do you want to discard them?",
-    acceptLabel: "Discard changes",
-    rejectLabel: "Keep editing",
-    severity: "warn",
-});
-const hasUnsavedChanges = () => (!disable.value.userDetails && form.isDirty) || (passwordDialog.value && passwordForm.isDirty);
+const confirmDiscard = (onAccept) =>
+    confirmRef.value.popupDialog(onAccept, {
+        header: "Unsaved Changes",
+        message: "You have unsaved changes. Do you want to discard them?",
+        acceptLabel: "Discard changes",
+        rejectLabel: "Keep editing",
+        severity: "warn",
+    });
+const hasUnsavedChanges = () =>
+    (!disable.value.userDetails && form.isDirty) ||
+    (passwordDialog.value && passwordForm.isDirty);
 const passwordDialogVisible = computed({
     get: () => passwordDialog.value,
     set: (visible) => {
@@ -1211,24 +1230,29 @@ const passwordDialogVisible = computed({
 });
 const removeListeners = [];
 onMounted(() => {
-    removeListeners.push(router.on("before", (event) => {
-        const visit = event.detail.visit;
-        if (visit.method !== "get" || !hasUnsavedChanges()) return;
-        event.preventDefault();
-        confirmDiscard(() => {
-            form.resetAndClearErrors();
-            passwordForm.resetAndClearErrors();
-            disable.value.userDetails = true;
-            passwordDialog.value = false;
-            router.visit(visit.url, { ...visit });
-        });
-    }));
+    removeListeners.push(
+        router.on("before", (event) => {
+            const visit = event.detail.visit;
+            if (visit.method !== "get" || !hasUnsavedChanges()) return;
+            event.preventDefault();
+            confirmDiscard(() => {
+                form.resetAndClearErrors();
+                passwordForm.resetAndClearErrors();
+                disable.value.userDetails = true;
+                passwordDialog.value = false;
+                router.visit(visit.url, { ...visit });
+            });
+        }),
+    );
     const handleSaveFailure = (event) => {
         if (!form.processing && !passwordForm.processing) return;
         event.preventDefault();
         showSaveError();
     };
-    removeListeners.push(router.on("exception", handleSaveFailure), router.on("invalid", handleSaveFailure));
+    removeListeners.push(
+        router.on("exception", handleSaveFailure),
+        router.on("invalid", handleSaveFailure),
+    );
 });
 onUnmounted(() => {
     removeListeners.forEach((remove) => remove());
@@ -1254,6 +1278,16 @@ const {
             life: 3000,
         });
         router.reload({ only: ["passkeys"], preserveScroll: true });
+    },
+    onError: (error) => {
+        toast.add({
+            severity: "error",
+            summary: "Passkey Registration Failed",
+            detail:
+                error.message ||
+                "An error occurred while registering the passkey.",
+            life: 5000,
+        });
     },
 });
 
@@ -1383,23 +1417,26 @@ const formatPasskeyDate = (date) => {
 };
 
 const deletePasskey = (passkey) => {
-    confirmRef.value.popupDialog(() => {
-    router.delete(route("passkey.destroy", passkey.id), {
-        preserveScroll: true,
-        onSuccess: () => {
-            toast.add({
-                severity: "success",
-                summary: "Passkey Removed",
-                detail: "The passkey has been removed from your account.",
-                life: 3000,
+    confirmRef.value.popupDialog(
+        () => {
+            router.delete(route("passkey.destroy", passkey.id), {
+                preserveScroll: true,
+                onSuccess: () => {
+                    toast.add({
+                        severity: "success",
+                        summary: "Passkey Removed",
+                        detail: "The passkey has been removed from your account.",
+                        life: 3000,
+                    });
+                },
             });
         },
-    });
-    }, {
-        header: "Remove Passkey",
-        message: `Remove the passkey "${passkey.name}"?`,
-        acceptLabel: "Remove",
-    });
+        {
+            header: "Remove Passkey",
+            message: `Remove the passkey "${passkey.name}"?`,
+            acceptLabel: "Remove",
+        },
+    );
 };
 
 const toggleTwoFactor = (newValue) => {
