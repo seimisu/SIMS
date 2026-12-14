@@ -36,7 +36,7 @@ class CheckScholarImport implements OnEachRow, SkipsEmptyRows, ToCollection, Wit
         $this->rowNumbers[] = $row->getRowIndex();
     }
 
-    public function collection(Collection $collection)
+    public function collection(Collection $collection) :void
     {
         $this->rows = $collection;
     }

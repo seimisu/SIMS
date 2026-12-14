@@ -11,6 +11,7 @@ use App\Models\SchoolCampusCourseSpecialization;
 use App\Models\SchoolCampuses;
 use App\Models\User;
 use App\Notifications\UpdateCurriculumNotification;
+use App\Support\PostgresSequenceSynchronizer;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -40,7 +41,11 @@ class SchoolCampusCurriculumController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($data) {
+            DB::connection('pgsql')->transaction(function () use ($data) {
+                if (collect($data['multi'])->contains(fn ($curriculum) => empty($curriculum['id']))) {
+                    PostgresSequenceSynchronizer::synchronize('school_campus_course_curriculums');
+                }
+
                 foreach ($data['multi'] as $curKey => $curriculum) {
                     $curriculumGet = SchoolCampusCourseCurriculums::updateOrCreate(
                         ['id' => $curriculum['id']],
@@ -143,8 +148,11 @@ class SchoolCampusCurriculumController extends Controller
     public function paste(int $id, Request $request)
     {
         SchoolCampusCourses::whereHas('campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
+        $connection = DB::connection('pgsql');
+
         try {
-            DB::beginTransaction();
+            $connection->beginTransaction();
+            PostgresSequenceSynchronizer::synchronize('school_campus_course_curriculums');
 
             $data = $request->validate([
                 'select' => ['required', 'array'],
@@ -214,7 +222,7 @@ class SchoolCampusCurriculumController extends Controller
                 $newSubject->specializations()->sync($targetSpecializationIds);
             }
 
-            DB::commit();
+            $connection->commit();
 
             return redirect()->back()->with('flash', [
                 'status' => 'success',
@@ -223,7 +231,9 @@ class SchoolCampusCurriculumController extends Controller
             ]);
         } catch (\Exception $e) {
 
-            DB::rollBack();
+            if ($connection->transactionLevel() > 0) {
+                $connection->rollBack();
+            }
 
             return redirect()->back()->with('flash', [
                 'status' => 'error',

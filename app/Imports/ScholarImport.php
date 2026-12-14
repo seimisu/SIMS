@@ -14,8 +14,9 @@ use App\Models\Scholars;
 use App\Models\ScholarSchoolGrades;
 use App\Models\SchoolCampusCourses;
 use App\Models\SchoolCampuses;
-use Carbon\Carbon;
+use App\Support\PostgresSequenceSynchronizer;
 use App\Support\ScholarStatuses;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -34,6 +35,9 @@ use PhpOffice\PhpSpreadsheet\Shared\Date;
 class ScholarImport implements OnEachRow, WithHeadingRow, WithStartRow, SkipsEmptyRows, WithMultipleSheets
 {
     use Importable;
+
+    private bool $scholarSequenceSynchronized = false;
+
     /**
      * @param array $row
      *
@@ -59,7 +63,12 @@ class ScholarImport implements OnEachRow, WithHeadingRow, WithStartRow, SkipsEmp
     {
         $data = $row->toArray();
 
-        DB::transaction(function () use ($data, $row) {
+        DB::connection('pgsql')->transaction(function () use ($data) {
+            if (! $this->scholarSequenceSynchronized) {
+                PostgresSequenceSynchronizer::synchronize('scholars');
+                $this->scholarSequenceSynchronized = true;
+            }
+
             $status = ScholarStatuses::find($data['status'] ?? null)
                 ?? ScholarStatuses::find('ongoing');
 
@@ -153,12 +162,6 @@ class ScholarImport implements OnEachRow, WithHeadingRow, WithStartRow, SkipsEmp
             //         ]);
             //     }
             // }
-
-
-
-
-
-            DB::commit();
         });
     }
 

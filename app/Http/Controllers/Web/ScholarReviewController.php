@@ -30,6 +30,7 @@ use App\References\LocationClass;
 use App\Services\Academic\AcademicRecordEditRules;
 use App\Services\Academic\CampusGradeResolver;
 use App\Support\IdempotencyGuard;
+use App\Support\PostgresSequenceSynchronizer;
 use App\Support\ScholarStatuses;
 use App\Support\SystemPermissions;
 use App\Support\UploadedFileHash;
@@ -941,9 +942,12 @@ class ScholarReviewController extends Controller
             ]);
         }
 
-        DB::beginTransaction();
+        $connection = DB::connection('pgsql');
+        $connection->beginTransaction();
         //  dd($validatedScholar);
         try {
+            PostgresSequenceSynchronizer::synchronize('scholars');
+
             foreach ($validatedScholar as $key => $data) {
 
                 $data->update([
@@ -1022,7 +1026,7 @@ class ScholarReviewController extends Controller
                 'status' => 'Completed',
             ]);
 
-            DB::commit();
+            $connection->commit();
 
             return redirect()->back()->with('flash', [
                 'status' => 'success',
@@ -1030,7 +1034,7 @@ class ScholarReviewController extends Controller
                 'message' => 'The scholar information has been successfully saved and updated.',
             ]);
         } catch (\Throwable $th) {
-            DB::rollBack();
+            $connection->rollBack();
 
             return redirect()->back()->with('flash', [
                 'status' => 'error',
