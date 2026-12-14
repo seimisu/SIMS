@@ -838,7 +838,29 @@ const hideLandbank = () => {
 };
 
 const revealLandbank = async () => {
-    if (!landbankPassword.value || loading.value.revealLandbank) return;
+    if (loading.value.revealLandbank) return;
+
+    if (!landbankPassword.value.trim()) {
+        toast.add({
+            severity: "error",
+            summary: "Password required",
+            detail: "Enter your password to view Landbank details.",
+            life: 3000,
+        });
+        return;
+    }
+
+    const scholarId = scholar.value?.id;
+
+    if (!scholarId) {
+        toast.add({
+            severity: "error",
+            summary: "Unable to reveal Landbank details",
+            detail: "The scholar record could not be identified. Please reopen the request and try again.",
+            life: 3000,
+        });
+        return;
+    }
 
     loading.value.revealLandbank = true;
 
@@ -847,7 +869,7 @@ const revealLandbank = async () => {
             .querySelector('meta[name="csrf-token"]')
             ?.getAttribute("content");
         const response = await fetch(
-            `/scholars/${page.props?.details?.id}/landbank/reveal`,
+            route("scholars.landbank.reveal", { id: scholarId }),
             {
                 method: "POST",
                 headers: {
@@ -866,12 +888,22 @@ const revealLandbank = async () => {
             throw new Error(payload.message || "Unable to reveal Landbank details.");
         }
 
+        if (!payload.account_name && !payload.account_number) {
+            throw new Error("No Landbank account details were found.");
+        }
+
         revealedLandbank.value = {
             account_name: payload.account_name ?? null,
             account_number: payload.account_number ?? null,
         };
         landbankRevealed.value = true;
         closeLandbankPasswordDialog();
+        toast.add({
+            severity: "success",
+            summary: "Landbank details revealed",
+            detail: "The account details are now visible.",
+            life: 3000,
+        });
     } catch (error) {
         toast.add({
             severity: "error",

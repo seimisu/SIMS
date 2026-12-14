@@ -195,9 +195,12 @@ class ScholarManagementController extends Controller
 
     public function revealLandbank(string $id, Request $request)
     {
+
         $request->validate([
             'password' => ['required', 'string'],
         ]);
+
+
 
         $user = Auth::user();
         $permissions = app(SystemPermissions::class);

@@ -2980,6 +2980,7 @@ import DefaultButton from "../../Components/buttons/DefaultButton.vue";
 import DefaultConfirmDialog from "../../Components/dialogs/DefaultConfirmDialog.vue";
 import DatePickerInput from "../../Components/inputs/DatePickerInput.vue";
 import AutoCompleteInput from "../../Components/inputs/AutoCompleteInput.vue";
+import { route } from "ziggy-js";
 
 const toast = useToast();
 const confirm = useConfirm();
@@ -3475,7 +3476,29 @@ const closeLandbankPasswordDialog = () => {
 };
 
 const revealLandbank = async () => {
-    if (!landbankPassword.value || loading.value.revealLandbank) return;
+    if (loading.value.revealLandbank) return;
+
+    if (!landbankPassword.value.trim()) {
+        toast.add({
+            severity: "error",
+            summary: "Password required",
+            detail: "Enter your password to view Landbank details.",
+            life: 3000,
+        });
+        return;
+    }
+
+    const scholarId = page.props?.details?.id;
+
+    if (!scholarId) {
+        toast.add({
+            severity: "error",
+            summary: "Unable to reveal Landbank details",
+            detail: "The scholar record could not be identified. Please reopen it and try again.",
+            life: 3000,
+        });
+        return;
+    }
 
     loading.value.revealLandbank = true;
 
@@ -3484,7 +3507,7 @@ const revealLandbank = async () => {
             .querySelector('meta[name="csrf-token"]')
             ?.getAttribute("content");
         const response = await fetch(
-            `/scholars/${page.props?.details?.id}/landbank/reveal`,
+            route("scholars.landbank.reveal", { id: scholarId }),
             {
                 method: "POST",
                 headers: {
@@ -3505,12 +3528,22 @@ const revealLandbank = async () => {
             );
         }
 
+        if (!payload.account_name && !payload.account_number) {
+            throw new Error("No Landbank account details were found.");
+        }
+
         personalInfo.acc_name = payload.account_name ?? null;
         personalInfo.acc_no = payload.account_number ?? null;
         revealedLandbankActivityLogs.value = payload.activity_logs ?? {};
         applyRevealedLandbankActivityLogs();
         landbankRevealed.value = true;
         closeLandbankPasswordDialog();
+        toast.add({
+            severity: "success",
+            summary: "Landbank details revealed",
+            detail: "The account details are now visible.",
+            life: 3000,
+        });
     } catch (error) {
         toast.add({
             severity: "error",
