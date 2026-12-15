@@ -14,8 +14,8 @@ use App\Models\Scholar;
 use App\Models\ScholarGrade;
 use App\Models\CampusCourse;
 use App\Models\Campus;
-use App\Support\PostgresSequenceSynchronizer;
-use App\Support\ScholarStatuses;
+use App\Support\PostgresIds;
+use App\Services\Scholar\ScholarStatus;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -65,12 +65,12 @@ class ScholarImport implements OnEachRow, WithHeadingRow, WithStartRow, SkipsEmp
 
         DB::connection('pgsql')->transaction(function () use ($data) {
             if (! $this->scholarSequenceSynchronized) {
-                PostgresSequenceSynchronizer::synchronize('scholars');
+                PostgresIds::synchronize('scholars');
                 $this->scholarSequenceSynchronized = true;
             }
 
-            $status = ScholarStatuses::find($data['status'] ?? null)
-                ?? ScholarStatuses::find('ongoing');
+            $status = ScholarStatus::find($data['status'] ?? null)
+                ?? ScholarStatus::find('ongoing');
 
             $scholars = Scholar::create([
                 'spas_no'     => trim($data['spas_no']) ?? null,

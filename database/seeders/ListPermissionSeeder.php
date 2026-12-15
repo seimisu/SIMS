@@ -5,7 +5,7 @@ namespace Database\Seeders;
 use App\Models\Permission;
 use App\Models\PermissionRoute;
 use App\Models\Role;
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -16,7 +16,7 @@ class ListPermissionSeeder extends Seeder
      */
     public function run(): void
     {
-        $permissions = collect(SystemPermissions::permissionDefinitions());
+        $permissions = collect(UserPermissions::permissionDefinitions());
 
         $permissions->each(function (array $definition, string $name) {
             Permission::updateOrCreate(
@@ -30,7 +30,7 @@ class ListPermissionSeeder extends Seeder
             );
         });
 
-        collect(SystemPermissions::ROUTE_PERMISSIONS)->each(function (string $permissionName, string $routeName) {
+        collect(UserPermissions::ROUTE_PERMISSIONS)->each(function (string $permissionName, string $routeName) {
             $permission = Permission::firstWhere('name', $permissionName);
 
             if (! $permission) {
@@ -45,7 +45,7 @@ class ListPermissionSeeder extends Seeder
 
         Role::with('permissions')->get()->each(function (Role $role) {
             $roleName = Str::lower($role->name);
-            $permissionNames = SystemPermissions::ROLE_PERMISSIONS[$roleName] ?? [];
+            $permissionNames = UserPermissions::ROLE_PERMISSIONS[$roleName] ?? [];
 
             if (in_array('*', $permissionNames, true)) {
                 $role->permissions()->sync(Permission::pluck('id')->all());

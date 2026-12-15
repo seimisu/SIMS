@@ -5,7 +5,7 @@ namespace App\Support;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
-class PostgresSequenceSynchronizer
+class PostgresIds
 {
     private const TABLES = [
         'scholars',

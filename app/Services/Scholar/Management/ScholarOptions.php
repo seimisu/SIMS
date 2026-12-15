@@ -13,7 +13,7 @@ use App\Models\CampusCourse;
 use App\Models\Campus;
 use App\Models\CampusGrade;
 use App\Services\Academic\ScholarPeriods;
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -22,7 +22,7 @@ use Vinkla\Hashids\Facades\Hashids;
 
 class ScholarOptions
 {
-    public function build(Request $request, SystemPermissions $permissions): array
+    public function build(Request $request, UserPermissions $permissions): array
     {
         $user = Auth::user();
         $selectedScholar = $this->selectedScholar($request);
@@ -37,7 +37,7 @@ class ScholarOptions
         ];
     }
 
-    private function filters(SystemPermissions $permissions, $user, $academicStatusOptions): array
+    private function filters(UserPermissions $permissions, $user, $academicStatusOptions): array
     {
         return [
             'schoolFilter' => Inertia::optional(fn () => $this->schoolFilter($permissions, $user)),
@@ -115,7 +115,7 @@ class ScholarOptions
         ];
     }
 
-    private function detailOptions(Request $request, SystemPermissions $permissions, $user, ?Scholar $selectedScholar, $academicStatusOptions): array
+    private function detailOptions(Request $request, UserPermissions $permissions, $user, ?Scholar $selectedScholar, $academicStatusOptions): array
     {
         if (! $selectedScholar) {
             return [
@@ -281,7 +281,7 @@ class ScholarOptions
             ]);
     }
 
-    private function schoolOptions(SystemPermissions $permissions, $user)
+    private function schoolOptions(UserPermissions $permissions, $user)
     {
         return Campus::where([
             'is_delete' => false,
@@ -298,7 +298,7 @@ class ScholarOptions
             ]);
     }
 
-    private function schoolFilter(SystemPermissions $permissions, $user)
+    private function schoolFilter(UserPermissions $permissions, $user)
     {
         return Campus::select('id', 'generated_name')
             ->where('is_active', true)
@@ -318,7 +318,7 @@ class ScholarOptions
             ->values();
     }
 
-    private function programFilter(SystemPermissions $permissions, $user)
+    private function programFilter(UserPermissions $permissions, $user)
     {
         $programIds = Scholar::query()
             ->when($permissions->shouldScopeToRegion($user), function ($q) use ($permissions, $user) {
@@ -337,7 +337,7 @@ class ScholarOptions
             ->values();
     }
 
-    private function scholarTypeFilter(SystemPermissions $permissions, $user)
+    private function scholarTypeFilter(UserPermissions $permissions, $user)
     {
         $typeIds = Scholar::query()
             ->when($permissions->shouldScopeToRegion($user), function ($q) use ($permissions, $user) {

@@ -11,7 +11,7 @@ use App\Models\CourseSpecialization;
 use App\Models\Campus;
 use App\Models\User;
 use App\Notifications\CurriculumUpdated;
-use App\Support\PostgresSequenceSynchronizer;
+use App\Support\PostgresIds;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -43,7 +43,7 @@ class SchoolCampusCurriculumController extends Controller
         try {
             DB::connection('pgsql')->transaction(function () use ($data) {
                 if (collect($data['multi'])->contains(fn ($curriculum) => empty($curriculum['id']))) {
-                    PostgresSequenceSynchronizer::synchronize('school_campus_course_curriculums');
+                    PostgresIds::synchronize('school_campus_course_curriculums');
                 }
 
                 foreach ($data['multi'] as $curKey => $curriculum) {
@@ -152,7 +152,7 @@ class SchoolCampusCurriculumController extends Controller
 
         try {
             $connection->beginTransaction();
-            PostgresSequenceSynchronizer::synchronize('school_campus_course_curriculums');
+            PostgresIds::synchronize('school_campus_course_curriculums');
 
             $data = $request->validate([
                 'select' => ['required', 'array'],

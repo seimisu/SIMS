@@ -2,7 +2,7 @@
 
 namespace App\Rules;
 
-use App\Support\NamedEntryUniqueness;
+use App\Support\DuplicateNames;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
@@ -19,7 +19,7 @@ class UniqueEntryName implements ValidationRule
         if (! is_string($value)) {
             return;
         }
-        foreach (NamedEntryUniqueness::DEFINITIONS[$this->area]['scope'] as $column => $type) {
+        foreach (DuplicateNames::DEFINITIONS[$this->area]['scope'] as $column => $type) {
             $scope = $this->context[$column] ?? null;
             if ($scope !== null && (! is_scalar($scope) || ($type !== 'text' && filter_var($scope, FILTER_VALIDATE_INT) === false))) {
                 $fail('Please select valid options for this entry.');
@@ -28,10 +28,10 @@ class UniqueEntryName implements ValidationRule
             }
         }
         // Existing conflicts may remain, but an unchanged identity does not create a new one.
-        if ($this->ignoreId !== null && NamedEntryUniqueness::query($this->area, $value, $this->context)->where('id', $this->ignoreId)->exists()) {
+        if ($this->ignoreId !== null && DuplicateNames::query($this->area, $value, $this->context)->where('id', $this->ignoreId)->exists()) {
             return;
         }
-        if (NamedEntryUniqueness::query($this->area, $value, $this->context, $this->ignoreId)->exists()) {
+        if (DuplicateNames::query($this->area, $value, $this->context, $this->ignoreId)->exists()) {
             $fail(str_ends_with($this->area, '_slugs')
                 ? 'This slug already exists. Please enter a different slug.'
                 : 'This name already exists. Please enter a different name.');

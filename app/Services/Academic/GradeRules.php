@@ -3,7 +3,7 @@
 namespace App\Services\Academic;
 
 use App\Models\Campus;
-use App\Support\GradingSystem;
+use App\Services\Academic\GradingSystem;
 use Illuminate\Validation\ValidationException;
 
 class GradeRules

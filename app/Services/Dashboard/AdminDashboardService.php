@@ -7,13 +7,13 @@ use App\Models\Role;
 use App\Models\Scholar;
 use App\Models\Campus;
 use App\Models\User;
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class AdminDashboardService
 {
-    public function render(Request $request, $user, SystemPermissions $permissions)
+    public function render(Request $request, $user, UserPermissions $permissions)
     {
         return Inertia::render('Web/dashboardPage', [
             'dashboardType' => $permissions->dashboardType($user),

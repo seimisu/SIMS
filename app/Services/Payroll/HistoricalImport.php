@@ -10,8 +10,8 @@ use App\Models\RecipientStipend;
 use App\Models\RecipientWithheld;
 use App\Models\Scholar;
 use App\Models\ScholarTerm;
-use App\Support\ScholarStatuses;
-use App\Support\SystemPermissions;
+use App\Services\Scholar\ScholarStatus;
+use App\Services\Access\UserPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +24,7 @@ class HistoricalImport
         private readonly HistoricalImportReader $parser,
         private readonly ActivityLog $activities,
         private readonly BatchNaming $names,
-        private readonly SystemPermissions $permissions
+        private readonly UserPermissions $permissions
     ) {}
 
     public function validateImport(Request $request): array
@@ -377,7 +377,7 @@ class HistoricalImport
 
         if ($scholarshipStatus === 'TERMINATED') {
             $scholar->update([
-                ...ScholarStatuses::attributes('terminated'),
+                ...ScholarStatus::attributes('terminated'),
                 'updated_at' => now(),
             ]);
         }

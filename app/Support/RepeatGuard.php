@@ -5,7 +5,7 @@ namespace App\Support;
 use Closure;
 use Illuminate\Support\Facades\Cache;
 
-class IdempotencyGuard
+class RepeatGuard
 {
     public static function forSeconds(string $key, int $seconds, Closure $callback): bool
     {

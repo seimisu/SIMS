@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\PayrollBatch;
 use App\Models\ScholarUploadFile;
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Vinkla\Hashids\Facades\Hashids;
@@ -15,7 +15,7 @@ class PrivateFileController extends Controller
     public function payroll(Request $request, string $batch, string $file)
     {
         $batch = PayrollBatch::findOrFail(Hashids::decode($batch)[0] ?? 0);
-        $access = app(SystemPermissions::class);
+        $access = app(UserPermissions::class);
         if ($access->shouldScopeToRegion($request->user())) {
             abort_unless($access->agencyNameFor($request->user()) && filled($batch->region), 403);
         }
@@ -38,7 +38,7 @@ class PrivateFileController extends Controller
 
     public function scholarImport(Request $request, string $file)
     {
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
         abort_unless($permissions->can($request->user(), 'scholars.review'), 403);
         $file = ScholarUploadFile::findOrFail(Hashids::decode($file)[0] ?? 0);
         if ($permissions->shouldScopeToRegion($request->user())) {

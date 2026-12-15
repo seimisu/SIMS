@@ -6,7 +6,7 @@ use App\Models\Barangay;
 use App\Models\City;
 use App\Models\Province;
 use App\Models\Region;
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Illuminate\Support\Facades\Auth;
 
 class LocationClass
@@ -131,7 +131,7 @@ class LocationClass
             ->with(['cityCode.provinceCode.regionCode'])
             ->when(
                 Auth::check() &&
-                    app(SystemPermissions::class)->shouldScopeToRegion(Auth::user()) &&
+                    app(UserPermissions::class)->shouldScopeToRegion(Auth::user()) &&
                     Auth::user()->is_verified && $filterRegion,
                 function ($query) {
                     $region = Auth::user()->profile->agency->region_code;

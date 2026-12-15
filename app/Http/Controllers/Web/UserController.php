@@ -8,7 +8,7 @@ use App\Mail\UserCreatedMail;
 use App\Models\Campus;
 use App\Models\User;
 use App\References\ListClass;
-use App\Support\IdempotencyGuard;
+use App\Support\RepeatGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -81,7 +81,7 @@ class UserController extends Controller
             'agency_id' => $data['agency']['id'] ?? null,
         ]);
 
-        IdempotencyGuard::forSeconds("activation-email:{$user->id}", 60, fn () => Mail::to($data['email'])->send(new UserCreatedMail($user, $activation)));
+        RepeatGuard::forSeconds("activation-email:{$user->id}", 60, fn () => Mail::to($data['email'])->send(new UserCreatedMail($user, $activation)));
 
         return redirect()->back()->with('flash', [
             'status' => 'success',
@@ -103,7 +103,7 @@ class UserController extends Controller
             ]);
         }
 
-        $sent = IdempotencyGuard::forSeconds("activation-email:{$user->id}", 60, function () use ($user, $activation) {
+        $sent = RepeatGuard::forSeconds("activation-email:{$user->id}", 60, function () use ($user, $activation) {
             $user->update([
                 'activation_token' => $activation,
             ]);

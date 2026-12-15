@@ -5,7 +5,7 @@ namespace App\Services\Scholar\Requests;
 use App\Http\Controllers\Web\PayrollController;
 use App\Models\Scholar;
 use App\Models\ScholarTerm;
-use App\Support\ScholarStatuses;
+use App\Services\Scholar\ScholarStatus;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -134,7 +134,7 @@ class GradeRequests
 
             if ($scholarshipStatus === 'TERMINATED') {
                 Scholar::whereKey($term->scholar_id)->update([
-                    ...ScholarStatuses::attributes('terminated'),
+                    ...ScholarStatus::attributes('terminated'),
                     'updated_at' => now(),
                 ]);
             }

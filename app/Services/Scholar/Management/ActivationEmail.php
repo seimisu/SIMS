@@ -4,7 +4,7 @@ namespace App\Services\Scholar\Management;
 
 use App\Mail\activationLinkMail;
 use App\Models\Scholar;
-use App\Support\IdempotencyGuard;
+use App\Support\RepeatGuard;
 use Exception;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -23,7 +23,7 @@ class ActivationEmail
 
         $portalUrl = rtrim(config('app.scholar_portal_url'), '/');
         $url = $portalUrl.'/activate?token='.$activation;
-        $sent = IdempotencyGuard::forSeconds("scholar-activation-email:{$scholar->id}", 60, fn () => Mail::to($scholar->profile->email)
+        $sent = RepeatGuard::forSeconds("scholar-activation-email:{$scholar->id}", 60, fn () => Mail::to($scholar->profile->email)
             ->send(new activationLinkMail($url)));
 
         if (! $sent) {

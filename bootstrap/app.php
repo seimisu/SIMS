@@ -31,7 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (\Illuminate\Database\UniqueConstraintViolationException $exception, \Illuminate\Http\Request $request) {
-            $field = \App\Support\NamedEntryUniqueness::constraintField($exception->getMessage());
+            $field = \App\Support\DuplicateNames::constraintField($exception->getMessage());
             if ($field === null) {
                 return null;
             }

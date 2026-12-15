@@ -1,6 +1,6 @@
 <?php
 
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -45,7 +45,7 @@ return new class extends Migration
 
     private function syncPermissions(): void
     {
-        foreach (SystemPermissions::permissionDefinitions() as $name => $definition) {
+        foreach (UserPermissions::permissionDefinitions() as $name => $definition) {
             DB::table('list_permissions')->updateOrInsert(
                 ['name' => $name],
                 [
@@ -79,7 +79,7 @@ return new class extends Migration
         }
 
         DB::table('list_permissions')
-            ->whereIn('name', SystemPermissions::ROLE_PERMISSIONS['cashier'] ?? [])
+            ->whereIn('name', UserPermissions::ROLE_PERMISSIONS['cashier'] ?? [])
             ->pluck('id')
             ->each(function ($permissionId) use ($cashierId) {
                 DB::table('list_role_permissions')->updateOrInsert(

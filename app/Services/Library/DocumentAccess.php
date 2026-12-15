@@ -1,17 +1,18 @@
 <?php
 
-namespace App\Support;
+namespace App\Services\Library;
 
 use App\Models\Document;
 use App\Models\Campus;
 use App\Models\User;
+use App\Services\Access\UserPermissions;
 use Illuminate\Database\Eloquent\Builder;
 
-class DocumentFileAccess
+class DocumentAccess
 {
     public function visibleTo(Builder $query, ?User $user): Builder
     {
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
         if ($user && $permissions->can($user, 'documents.view')) {
             if (! $permissions->shouldScopeToRegion($user)) {
                 return $query;

@@ -15,7 +15,7 @@ use App\Models\StudentDocument;
 use App\Models\StudentLandbankRequest;
 use App\Models\StudentProfileRequest;
 use App\Services\Academic\AcademicStanding;
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -30,7 +30,7 @@ class SubmissionPages
     public function index(Request $request): Response
     {
         $user = Auth::user();
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
         $tab = $request->input('tab', 'grades');
         $status = $tab === 'grades' ? 'submitted' : 'pending';
         $search = $request->input('search');
@@ -80,7 +80,7 @@ class SubmissionPages
     public function profileRequestsIndex(Request $request): Response
     {
         $user = Auth::user();
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
 
         return Inertia::render('Web/scholarProfileRequestsPage', [
             'filters' => [
@@ -110,7 +110,7 @@ class SubmissionPages
     public function landbankRequestsIndex(Request $request): Response
     {
         $user = Auth::user();
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
 
         return Inertia::render('Web/scholarLandbankRequestsPage', [
             'filters' => [
@@ -137,7 +137,7 @@ class SubmissionPages
         ]);
     }
 
-    private function gradeSubmissions(Request $request, SystemPermissions $permissions, $user, ?array $selectedSemester)
+    private function gradeSubmissions(Request $request, UserPermissions $permissions, $user, ?array $selectedSemester)
     {
         $search = $request->input('search');
         $academicYear = $selectedSemester['academic_year'] ?? null;
@@ -265,7 +265,7 @@ class SubmissionPages
             });
     }
 
-    private function semesterOptions(Request $request, SystemPermissions $permissions, $user)
+    private function semesterOptions(Request $request, UserPermissions $permissions, $user)
     {
         $submissionStatuses = $this->normalizedGradeSubmissionStatuses($request->input('submissionStatus'))
             ->reject(fn ($status) => $status === 'No Submission')
@@ -339,7 +339,7 @@ class SubmissionPages
             ->values();
     }
 
-    private function profileRequests(Request $request, SystemPermissions $permissions, $user)
+    private function profileRequests(Request $request, UserPermissions $permissions, $user)
     {
         $scholarIds = $this->requestScholarIds($request, $permissions, $user);
 
@@ -376,7 +376,7 @@ class SubmissionPages
             ]);
     }
 
-    private function landbankRequests(Request $request, SystemPermissions $permissions, $user)
+    private function landbankRequests(Request $request, UserPermissions $permissions, $user)
     {
         $scholarIds = $this->requestScholarIds($request, $permissions, $user);
 
@@ -412,7 +412,7 @@ class SubmissionPages
             ]);
     }
 
-    private function scholarDetails(Request $request, SystemPermissions $permissions, $user): ?array
+    private function scholarDetails(Request $request, UserPermissions $permissions, $user): ?array
     {
         $scholar = $this->scopedScholar($request, $permissions, $user);
 
@@ -429,7 +429,7 @@ class SubmissionPages
         ];
     }
 
-    private function subjectRequest(Request $request, SystemPermissions $permissions, $user)
+    private function subjectRequest(Request $request, UserPermissions $permissions, $user)
     {
         $scholar = $this->scopedScholar($request, $permissions, $user);
 
@@ -556,7 +556,7 @@ class SubmissionPages
             });
     }
 
-    private function personalRequest(Request $request, SystemPermissions $permissions, $user)
+    private function personalRequest(Request $request, UserPermissions $permissions, $user)
     {
         $scholar = $this->scopedScholar($request, $permissions, $user);
 
@@ -625,7 +625,7 @@ class SubmissionPages
         return $model::where('code', $value)->value($displayColumn) ?? $value;
     }
 
-    private function landbankRequest(Request $request, SystemPermissions $permissions, $user)
+    private function landbankRequest(Request $request, UserPermissions $permissions, $user)
     {
         $scholar = $this->scopedScholar($request, $permissions, $user);
 
@@ -663,7 +663,7 @@ class SubmissionPages
         });
     }
 
-    private function scopedScholar(Request $request, SystemPermissions $permissions, $user): ?Scholar
+    private function scopedScholar(Request $request, UserPermissions $permissions, $user): ?Scholar
     {
         $id = Hashids::decode($request->input('scholar'))[0] ?? 0;
 
@@ -675,7 +675,7 @@ class SubmissionPages
             ->first();
     }
 
-    private function regionalScholarIds(SystemPermissions $permissions, $user)
+    private function regionalScholarIds(UserPermissions $permissions, $user)
     {
         if (! $permissions->shouldScopeToRegion($user)) {
             return null;
@@ -687,7 +687,7 @@ class SubmissionPages
             ->values();
     }
 
-    private function requestScholarIds(Request $request, SystemPermissions $permissions, $user)
+    private function requestScholarIds(Request $request, UserPermissions $permissions, $user)
     {
         $hasFilter = $permissions->shouldScopeToRegion($user)
             || filled($request->input('search'))
@@ -748,7 +748,7 @@ class SubmissionPages
             ->values();
     }
 
-    private function schoolFilter(SystemPermissions $permissions, $user)
+    private function schoolFilter(UserPermissions $permissions, $user)
     {
         return Scholar::with([
             'schoolInfo' => fn ($q) => $q
@@ -774,7 +774,7 @@ class SubmissionPages
             ->values();
     }
 
-    private function programFilter(SystemPermissions $permissions, $user)
+    private function programFilter(UserPermissions $permissions, $user)
     {
         return Scholar::with('program:id,name')
             ->when($permissions->shouldScopeToRegion($user), function ($query) use ($permissions, $user) {
@@ -790,7 +790,7 @@ class SubmissionPages
             ->values();
     }
 
-    private function scholarTypeFilter(SystemPermissions $permissions, $user)
+    private function scholarTypeFilter(UserPermissions $permissions, $user)
     {
         return Scholar::with('type:id,name')
             ->when($permissions->shouldScopeToRegion($user), function ($query) use ($permissions, $user) {

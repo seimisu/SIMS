@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -11,7 +11,7 @@ class PermissionMiddleware
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
         $routeName = $request->route()?->getName();
         $permission = $permissions->permissionForRoute($routeName);
 

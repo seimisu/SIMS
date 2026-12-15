@@ -93,7 +93,7 @@ class Scholar extends Model
 
     public function isBlockedFromServices(): bool
     {
-        return \App\Support\ScholarStatuses::blocksServices(
+        return \App\Services\Scholar\ScholarStatus::blocksServices(
             $this->status?->name ?? $this->academic_status
         );
     }

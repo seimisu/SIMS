@@ -2,7 +2,7 @@
 
 namespace App\Services\Dashboard;
 
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -11,7 +11,7 @@ class DashboardPageService
     public function index(Request $request)
     {
         $user = Auth::user();
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
 
         if ($permissions->isRegionalRole($user)) {
             return app(RegionalDashboardService::class)->render($request, $user, $permissions);

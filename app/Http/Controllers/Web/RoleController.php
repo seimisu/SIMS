@@ -7,7 +7,7 @@ use App\Http\Requests\Web\RoleRequest;
 use App\Models\Permission;
 use App\Models\Role;
 use App\References\ListClass;
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -68,7 +68,7 @@ class RoleController extends Controller
                 'updated_at'    => now()
             ]);
         } elseif ($type == 'permissions') {
-            if (! app(SystemPermissions::class)->can(Auth::user(), 'roles.assign-permissions')) {
+            if (! app(UserPermissions::class)->can(Auth::user(), 'roles.assign-permissions')) {
                 abort(403, 'Unauthorized');
             }
 

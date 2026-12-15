@@ -4,7 +4,7 @@ namespace App\Services\Dashboard;
 
 use App\Models\Region;
 use App\Models\Scholar;
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -13,7 +13,7 @@ use Inertia\Inertia;
 
 class ScholarshipDashboardService
 {
-    public function render(Request $request, $user, SystemPermissions $permissions)
+    public function render(Request $request, $user, UserPermissions $permissions)
     {
         $asOfMonth = $request->input('as_of_month');
         if (! is_string($asOfMonth) || ! preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $asOfMonth)) {

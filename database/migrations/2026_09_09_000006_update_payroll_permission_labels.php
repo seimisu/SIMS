@@ -1,6 +1,6 @@
 <?php
 
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        foreach (SystemPermissions::permissionDefinitions() as $name => $definition) {
+        foreach (UserPermissions::permissionDefinitions() as $name => $definition) {
             if (! str_starts_with($name, 'payroll.')) {
                 continue;
             }

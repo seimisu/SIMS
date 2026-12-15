@@ -4,7 +4,7 @@ namespace App\Support;
 
 use Illuminate\Http\UploadedFile;
 
-class UploadedFileHash
+class FileHash
 {
     public static function uploadedFile(UploadedFile $file): string
     {

@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Support;
+namespace App\Services\Scholar;
 
 use Illuminate\Support\Facades\Storage;
 
-class ScholarPortalFiles
+class PortalFiles
 {
     public function send(?string $path, ?string $filename = null, bool $inline = true)
     {

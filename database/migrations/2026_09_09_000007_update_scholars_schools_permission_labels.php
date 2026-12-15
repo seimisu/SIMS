@@ -1,6 +1,6 @@
 <?php
 
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -14,7 +14,7 @@ return new class extends Migration
 
     public function up(): void
     {
-        $definitions = SystemPermissions::permissionDefinitions();
+        $definitions = UserPermissions::permissionDefinitions();
 
         foreach ($this->permissionNames as $name) {
             $definition = $definitions[$name] ?? null;

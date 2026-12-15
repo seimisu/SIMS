@@ -7,14 +7,14 @@ use App\Models\BatchRecipient;
 use App\Models\PayrollBatchActivityLog;
 use App\Models\PayrollBatchRevision;
 use App\Models\PayrollBatchRevisionRecipient;
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Vinkla\Hashids\Facades\Hashids;
 
 class SubmittedPayroll
 {
-    public function __construct(private readonly SystemPermissions $permissions) {}
+    public function __construct(private readonly UserPermissions $permissions) {}
 
     public function latestSubmitted(PayrollBatch $batch): ?PayrollBatchRevision
     {

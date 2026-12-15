@@ -9,7 +9,7 @@ use App\Services\Payroll\ActivityLog;
 use App\Services\Payroll\AllowanceCredit;
 use App\Services\Payroll\StipendCredit;
 use App\Services\Payroll\PayrollStatus;
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -25,7 +25,7 @@ class CashierCreditController extends Controller
     public function recipients(string $id, int $month): JsonResponse
     {
         abort_unless($month >= 1 && $month <= 5, 404);
-        abort_unless(app(SystemPermissions::class)->can(Auth::user(), 'payroll.credits.view'), 403);
+        abort_unless(app(UserPermissions::class)->can(Auth::user(), 'payroll.credits.view'), 403);
 
         $batch = PayrollBatch::findOrFail(Hashids::decode($id)[0] ?? 0);
         abort_unless(app(PayrollStatus::class)->currentBatchStatus($batch) === 'approved_payroll', 422);
@@ -57,7 +57,7 @@ class CashierCreditController extends Controller
 
     public function allowances(string $id): JsonResponse
     {
-        abort_unless(app(SystemPermissions::class)->can(Auth::user(), 'payroll.credits.view'), 403);
+        abort_unless(app(UserPermissions::class)->can(Auth::user(), 'payroll.credits.view'), 403);
 
         $batch = PayrollBatch::findOrFail(Hashids::decode($id)[0] ?? 0);
         abort_unless(app(PayrollStatus::class)->currentBatchStatus($batch) === 'approved_payroll', 422);
@@ -81,7 +81,7 @@ class CashierCreditController extends Controller
 
     public function updateAllowances(Request $request, string $id): RedirectResponse
     {
-        if (! app(SystemPermissions::class)->can(Auth::user(), 'payroll.credits.update')) {
+        if (! app(UserPermissions::class)->can(Auth::user(), 'payroll.credits.update')) {
             abort(403);
         }
 
@@ -153,7 +153,7 @@ class CashierCreditController extends Controller
 
     public function index(Request $request): Response
     {
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
 
         if (! $permissions->can(Auth::user(), 'payroll.credits.view')) {
             abort(403);
@@ -260,7 +260,7 @@ class CashierCreditController extends Controller
             abort(404);
         }
 
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
 
         if (! $permissions->can(Auth::user(), 'payroll.credits.update')) {
             abort(403);

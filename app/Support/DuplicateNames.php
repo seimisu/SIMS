@@ -5,7 +5,7 @@ namespace App\Support;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
-class NamedEntryUniqueness
+class DuplicateNames
 {
     public static function constraintField(string $message): ?string
     {

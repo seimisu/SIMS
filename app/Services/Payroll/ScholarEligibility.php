@@ -5,7 +5,7 @@ namespace App\Services\Payroll;
 use App\Models\PayrollBatch;
 use App\Models\Status;
 use App\Models\Scholar;
-use App\Support\ScholarStatuses;
+use App\Services\Scholar\ScholarStatus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -36,7 +36,7 @@ class ScholarEligibility
 
     public function canJoinPayroll(Scholar $scholar): bool
     {
-        $eligibleStatusNames = ScholarStatuses::ELIGIBLE_FOR_PAYROLL;
+        $eligibleStatusNames = ScholarStatus::ELIGIBLE_FOR_PAYROLL;
         $eligibleStatusIds = Status::where('type', 'scholar')
             ->whereIn(DB::raw('UPPER(name)'), $eligibleStatusNames)
             ->pluck('id')

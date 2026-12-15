@@ -4,7 +4,7 @@ namespace App\Services\Dashboard;
 
 use App\Models\PayrollBatch;
 use App\Services\Payroll\StipendCredit;
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +12,7 @@ use Inertia\Inertia;
 
 class CashierDashboardService
 {
-    public function render(Request $request, $user, SystemPermissions $permissions)
+    public function render(Request $request, $user, UserPermissions $permissions)
     {
         $credits = app(StipendCredit::class);
         $approvedBatches = PayrollBatch::query()

@@ -4,7 +4,7 @@ namespace App\Services\Academic;
 
 use App\Models\Campus;
 use App\Models\CampusGrade;
-use App\Support\GradingSystem;
+use App\Services\Academic\GradingSystem;
 use Illuminate\Validation\ValidationException;
 
 class GradeMatching

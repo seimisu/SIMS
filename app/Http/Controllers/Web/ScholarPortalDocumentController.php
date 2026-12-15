@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\ScholarTerm;
 use App\Models\StudentDocument;
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Illuminate\Http\Request;
-use App\Support\ScholarPortalFiles;
+use App\Services\Scholar\PortalFiles;
 use App\Models\StudentProfileRequest;
 use App\Models\StudentLandbankRequest;
 use App\Models\Scholar;
@@ -38,7 +38,7 @@ class ScholarPortalDocumentController extends Controller
         }
 
         $metadata = StudentDocument::findOrFail($document);
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
         $user = auth()->user();
         $permission = match (strtoupper($metadata->document_type)) {
             'COR', 'COG' => 'grade-submissions.view',
@@ -53,7 +53,7 @@ class ScholarPortalDocumentController extends Controller
             )->exists(), 403);
         }
 
-        return app(ScholarPortalFiles::class)->send($metadata->file_path, $metadata->file_name, $inline);
+        return app(PortalFiles::class)->send($metadata->file_path, $metadata->file_name, $inline);
     }
 
     public function profileProof(Request $request, int|string $record, string $mode)
@@ -62,7 +62,7 @@ class ScholarPortalDocumentController extends Controller
         $metadata = StudentProfileRequest::findOrFail($record);
         $this->authorizeScholar($metadata->scholar_id);
 
-        return app(ScholarPortalFiles::class)->send($metadata->proof, inline: $mode === 'preview');
+        return app(PortalFiles::class)->send($metadata->proof, inline: $mode === 'preview');
     }
 
     public function landbankProof(Request $request, int|string $record, string $mode)
@@ -71,31 +71,31 @@ class ScholarPortalDocumentController extends Controller
         $metadata = StudentLandbankRequest::findOrFail($record);
         $this->authorizeScholar($metadata->scholar_id);
 
-        return app(ScholarPortalFiles::class)->send($metadata->uploaded_file, inline: $mode === 'preview');
+        return app(PortalFiles::class)->send($metadata->uploaded_file, inline: $mode === 'preview');
     }
 
     public function photo(Request $request, int|string $scholar)
     {
         abort_unless(auth()->check(), 403);
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
         abort_unless(collect(['scholars.view', 'grade-submissions.view', 'profile-requests.view', 'landbank-requests.view'])
             ->contains(fn ($permission) => $permissions->can(auth()->user(), $permission)), 403);
         $record = $this->authorizeScholar($scholar);
         $path = $record->profile?->getRawOriginal('photo');
         abort_unless(is_string($path) && str_starts_with($path, 'profile-photos/'), 404);
 
-        return app(ScholarPortalFiles::class)->send($path);
+        return app(PortalFiles::class)->send($path);
     }
 
     private function requirePermission(string $permission): void
     {
         abort_unless(auth()->check(), 403);
-        abort_unless(app(SystemPermissions::class)->can(auth()->user(), $permission), 403);
+        abort_unless(app(UserPermissions::class)->can(auth()->user(), $permission), 403);
     }
 
     private function authorizeScholar(int|string $id): Scholar
     {
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
         $user = auth()->user();
         $query = Scholar::whereKey($id);
         if ($permissions->shouldScopeToRegion($user)) {

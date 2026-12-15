@@ -8,7 +8,7 @@ use App\Models\StudentLandbankRequest;
 use App\Models\StudentProfileRequest;
 use App\References\ListClass;
 use App\Services\Notifications\UserAlerts;
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -74,14 +74,14 @@ class HandleInertiaRequests extends Middleware
                     return $notification;
                 }),
             'menu' => fn() => $this->menuWithBadges(),
-            'permissions' => fn() => app(SystemPermissions::class)->permissionsFor(Auth::user()),
+            'permissions' => fn() => app(UserPermissions::class)->permissionsFor(Auth::user()),
         ]);
     }
 
     private function menuWithBadges()
     {
         $user = Auth::user();
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
 
         if ($permissions->isRegionalRole($user)) {
             app(UserAlerts::class)->notifyRegionalScholarSubmissions();
@@ -139,7 +139,7 @@ class HandleInertiaRequests extends Middleware
     private function payrollActionCount(): int
     {
         $user = Auth::user();
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
 
         if (! $user) {
             return 0;

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Support;
+namespace App\Services\Access;
 
 use App\Models\Permission;
 use App\Models\PermissionRoute;
@@ -8,7 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
-class SystemPermissions
+class UserPermissions
 {
     private array $permissionTableChecks = [];
 

@@ -28,8 +28,8 @@ use App\Services\Payroll\RecipientAmounts;
 use App\Services\Payroll\SignatoryOptions;
 use App\Services\Payroll\ScholarEligibility;
 use App\Services\Payroll\PayrollStatus;
-use App\Support\UploadedFileHash;
-use App\Support\SystemPermissions;
+use App\Support\FileHash;
+use App\Services\Access\UserPermissions;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
@@ -50,9 +50,9 @@ class PayrollController extends Controller
 {
     private const BATCH_SCHOLAR_LIMIT = 300;
 
-    private function permissions(): SystemPermissions
+    private function permissions(): UserPermissions
     {
-        return app(SystemPermissions::class);
+        return app(UserPermissions::class);
     }
 
     private function payrollStatuses(): PayrollStatus
@@ -768,7 +768,7 @@ class PayrollController extends Controller
         }
 
         [$file, $rows, $scholars] = $this->historicalPayrollImports()->validateImport($request);
-        $fileHash = UploadedFileHash::uploadedFile($file);
+        $fileHash = FileHash::uploadedFile($file);
 
         if (PayrollBatch::where('is_historical', true)->where('import_file_hash', $fileHash)->exists()) {
             return redirect()->back()->with('flash', [

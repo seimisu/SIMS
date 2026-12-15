@@ -8,7 +8,7 @@ use App\Http\Requests\Auth\OtpRequest;
 use App\Mail\OtpRequestMail;
 use App\Models\OtpRequest as OtpRecord;
 use App\Models\User;
-use App\Support\IdempotencyGuard;
+use App\Support\RepeatGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Auth;
@@ -33,7 +33,7 @@ class OtpRequestController extends Controller
             ]);
 
 
-            IdempotencyGuard::forSeconds("otp-email:{$user->id}", 30, fn () => Mail::to($user->email)->send(new OtpRequestMail($genToken, $user->profile->fullname)));
+            RepeatGuard::forSeconds("otp-email:{$user->id}", 30, fn () => Mail::to($user->email)->send(new OtpRequestMail($genToken, $user->profile->fullname)));
 
             return back()->with('flash', [
                 'message' => 'We sent an OTP to your email.',
@@ -41,7 +41,7 @@ class OtpRequestController extends Controller
             ]);
         }
 
-        $sent = IdempotencyGuard::forSeconds("otp-email:{$user->id}", 30, function () use ($otp, $genToken, $user) {
+        $sent = RepeatGuard::forSeconds("otp-email:{$user->id}", 30, function () use ($otp, $genToken, $user) {
             $otp->increment('attempts');
 
             $otp->update([

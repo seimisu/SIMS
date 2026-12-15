@@ -11,7 +11,7 @@ use App\Models\CampusCourse;
 use App\Models\Campus;
 use App\Models\StudentLandbankRequest;
 use App\Models\StudentProfileRequest;
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
 use Inertia\Inertia;
 class RegionalDashboardService
 {
-    public function render(Request $request, $user, SystemPermissions $permissions)
+    public function render(Request $request, $user, UserPermissions $permissions)
     {
         $regionCode = $user->profile->agency->region_code;
         $currentYear = Carbon::now()->year;

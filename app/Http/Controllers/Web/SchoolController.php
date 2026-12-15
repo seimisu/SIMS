@@ -12,8 +12,8 @@ use App\Models\School;
 use App\References\ListClass;
 use App\References\LocationClass;
 use App\Services\Notifications\UserAlerts;
-use App\Support\GradingSystem;
-use App\Support\SystemPermissions;
+use App\Services\Academic\GradingSystem;
+use App\Services\Access\UserPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +26,7 @@ class SchoolController extends Controller
 {
     public function index(ListClass $ref, Request $request, LocationClass $location)
     {
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
         $user = Auth::user();
 
         $schoolDetail = null;
@@ -302,7 +302,7 @@ class SchoolController extends Controller
             ]);
         }
 
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
         $user = Auth::user();
         if ($permissions->shouldScopeToRegion($user)
             && (! $permissions->regionCodeFor($user)

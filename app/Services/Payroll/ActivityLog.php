@@ -5,7 +5,7 @@ namespace App\Services\Payroll;
 use App\Models\PayrollBatch;
 use App\Models\BatchRecipient;
 use App\Models\PayrollBatchActivityLog;
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
@@ -36,7 +36,7 @@ class ActivityLog
     public function visibleLogs(PayrollBatch $batch)
     {
         $user = Auth::user();
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
 
         $query = $batch->activityLogs()
             ->with('scholar.profile:scholar_id,fname,mname,lname,suffix')

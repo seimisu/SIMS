@@ -4,7 +4,7 @@ namespace App\Services\Payroll;
 
 use App\Models\PayrollBatch;
 use App\Models\BatchRecipient;
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Vinkla\Hashids\Facades\Hashids;
@@ -12,7 +12,7 @@ use Vinkla\Hashids\Facades\Hashids;
 class RecipientDetails
 {
     public function __construct(
-        private readonly SystemPermissions $permissions,
+        private readonly UserPermissions $permissions,
         private readonly AllowanceRules $allowances,
         private readonly SubmittedPayroll $revisions,
         private readonly PayrollStatus $statuses

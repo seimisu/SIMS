@@ -6,7 +6,7 @@ use App\Models\Scholar;
 use App\Models\StudentDocument;
 use App\Services\Academic\RecordEditRules;
 use App\Services\Payroll\StipendCredit;
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -14,7 +14,7 @@ use Vinkla\Hashids\Facades\Hashids;
 
 class ScholarDetails
 {
-    public function find(string $hashId, SystemPermissions $permissions, $user): ?array
+    public function find(string $hashId, UserPermissions $permissions, $user): ?array
     {
         $id = Hashids::decode($hashId)[0] ?? 0;
         $scholar = $this->query($id, $permissions, $user);
@@ -126,7 +126,7 @@ class ScholarDetails
         ];
     }
 
-    public function revealLandbank(string $hashId, SystemPermissions $permissions, $user): ?array
+    public function revealLandbank(string $hashId, UserPermissions $permissions, $user): ?array
     {
         $id = Hashids::decode($hashId)[0] ?? 0;
         $scholar = $this->query($id, $permissions, $user);
@@ -151,7 +151,7 @@ class ScholarDetails
         ];
     }
 
-    private function query(int $id, SystemPermissions $permissions, $user): ?Scholar
+    private function query(int $id, UserPermissions $permissions, $user): ?Scholar
     {
         return Scholar::select(
             'scholars.id',

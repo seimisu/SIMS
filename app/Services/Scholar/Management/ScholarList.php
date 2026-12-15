@@ -4,7 +4,7 @@ namespace App\Services\Scholar\Management;
 
 use App\Models\Scholar;
 use App\Models\ScholarTerm;
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -12,7 +12,7 @@ use Vinkla\Hashids\Facades\Hashids;
 
 class ScholarList
 {
-    public function paginate(Request $request, SystemPermissions $permissions, $user, array $monitoring, $academicStatusOptions)
+    public function paginate(Request $request, UserPermissions $permissions, $user, array $monitoring, $academicStatusOptions)
     {
         $monitoringAcademicYear = $monitoring['academicYear'];
         $monitoringTermId = $monitoring['termId'];

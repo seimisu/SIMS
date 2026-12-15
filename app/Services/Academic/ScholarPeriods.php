@@ -5,7 +5,7 @@ namespace App\Services\Academic;
 use App\Models\Scholar;
 use App\Models\ScholarTerm;
 use App\Models\CampusSemester;
-use App\Support\ScholarStatuses;
+use App\Services\Scholar\ScholarStatus;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +17,7 @@ class ScholarPeriods
 
     public function availableFor(Scholar $scholar): Collection
     {
-        if (ScholarStatuses::blocksServices($scholar->academic_status)) {
+        if (ScholarStatus::blocksServices($scholar->academic_status)) {
             return collect();
         }
 
@@ -61,7 +61,7 @@ class ScholarPeriods
             throw ValidationException::withMessages(['period' => 'This campus is unavailable for new academic records.']);
         }
 
-        if (ScholarStatuses::blocksServices($scholar->academic_status)) {
+        if (ScholarStatus::blocksServices($scholar->academic_status)) {
             throw ValidationException::withMessages([
                 'period' => 'This scholar status is not eligible to submit academic records.',
             ]);

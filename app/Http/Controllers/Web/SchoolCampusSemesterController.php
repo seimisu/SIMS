@@ -7,7 +7,7 @@ use App\Http\Requests\Web\SchoolCampusSemesterRequest;
 use App\Models\Campus;
 use App\Models\CampusSemester;
 use App\Services\Academic\CampusPeriods;
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +18,7 @@ class SchoolCampusSemesterController extends Controller
     public function store(
         SchoolCampusSemesterRequest $request,
         CampusPeriods $periods,
-        SystemPermissions $permissions
+        UserPermissions $permissions
     ) {
         $data = $request->validated();
         $campus = Campus::notDeleted()->with('address')->findOrFail($data['campusId']);
@@ -37,7 +37,7 @@ class SchoolCampusSemesterController extends Controller
         $id,
         $type,
         CampusPeriods $periods,
-        SystemPermissions $permissions
+        UserPermissions $permissions
     ) {
         abort_unless(in_array($type, ['status', 'deadline', 'edit'], true), 404);
         $period = CampusSemester::whereHas('campus', fn ($campus) => $campus->notDeleted())->with('campus.address')->findOrFail($id);
@@ -81,7 +81,7 @@ class SchoolCampusSemesterController extends Controller
         ]);
     }
 
-    private function authorizeCampus(Campus $campus, SystemPermissions $permissions): void
+    private function authorizeCampus(Campus $campus, UserPermissions $permissions): void
     {
         $user = Auth::user();
         if (! $permissions->shouldScopeToRegion($user)) {

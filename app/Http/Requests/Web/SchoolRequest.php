@@ -4,7 +4,7 @@ namespace App\Http\Requests\Web;
 
 use App\Models\Barangay;
 use App\Rules\UniqueEntryName;
-use App\Support\GradingSystem;
+use App\Services\Academic\GradingSystem;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;

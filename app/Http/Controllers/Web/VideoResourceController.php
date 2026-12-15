@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Reference;
 use App\Models\VideoResource;
 use App\Services\Notifications\UserAlerts;
-use App\Support\LibraryAccess;
-use App\Support\SystemPermissions;
-use App\Support\UploadedFileHash;
+use App\Services\Library\LibraryAccess;
+use App\Services\Access\UserPermissions;
+use App\Support\FileHash;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -20,7 +20,7 @@ class VideoResourceController extends Controller
     public function index(Request $request)
     {
         $search = $request->input('search');
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
         $user = Auth::user();
         $regionalRegionCode = $permissions->shouldScopeToRegion($user)
             ? $permissions->regionCodeFor($user)
@@ -76,7 +76,7 @@ class VideoResourceController extends Controller
     {
         $data = $this->validateResource($request);
         $thumbnail = $request->file('thumbnail');
-        $thumbnailHash = $thumbnail ? UploadedFileHash::uploadedFile($thumbnail) : null;
+        $thumbnailHash = $thumbnail ? FileHash::uploadedFile($thumbnail) : null;
         $thumbnailPath = $thumbnail ? $thumbnail->store('video-thumbnails', 'public') : null;
 
         $resource = VideoResource::create([
@@ -127,7 +127,7 @@ class VideoResourceController extends Controller
             Storage::disk('public')->delete($videoResource->thumbnail_path);
             $thumbnail = $request->file('thumbnail');
             $payload['thumbnail_path'] = $thumbnail->store('video-thumbnails', 'public');
-            $payload['thumbnail_hash'] = UploadedFileHash::uploadedFile($thumbnail);
+            $payload['thumbnail_hash'] = FileHash::uploadedFile($thumbnail);
         }
 
         $videoResource->update($payload);

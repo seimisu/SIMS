@@ -5,7 +5,7 @@ namespace App\Services\Scholar\Management;
 use App\Models\ActivityLog;
 use App\Models\Status;
 use App\Models\Scholar;
-use App\Support\ScholarStatuses;
+use App\Services\Scholar\ScholarStatus;
 use Carbon\Carbon;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
@@ -209,7 +209,7 @@ class ScholarUpdates
             return null;
         }
 
-        return ScholarStatuses::find($statusName);
+        return ScholarStatus::find($statusName);
     }
 
     public function transferSchool(int $scholarId, array $data): array

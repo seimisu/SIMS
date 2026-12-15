@@ -1,10 +1,11 @@
 <?php
 
-namespace App\Support;
+namespace App\Services\Library;
 
 use App\Models\Region;
 use App\Models\Campus;
 use App\Models\User;
+use App\Services\Access\UserPermissions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -44,7 +45,7 @@ class LibraryAccess
 
     public function authorizeTargets(array $targets, ?User $user): array
     {
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
         $lockedRegionCode = $permissions->shouldScopeToRegion($user)
             ? $permissions->regionCodeFor($user)
             : null;

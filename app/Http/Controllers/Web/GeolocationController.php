@@ -7,7 +7,7 @@ use App\Http\Requests\Web\GeolocationRequest;
 use App\Imports\GeolocationImport;
 use App\Models\GeolocationFile;
 use App\Models\Geolocation;
-use App\Support\UploadedFileHash;
+use App\Support\FileHash;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +27,7 @@ class GeolocationController extends Controller
     {
         $data = $r->validated();
         $file = $data['files'][0];
-        $fileHash = UploadedFileHash::uploadedFile($file);
+        $fileHash = FileHash::uploadedFile($file);
 
         if (GeolocationFile::where('file_hash', $fileHash)->exists()) {
             return redirect()->back()->with('flash', [

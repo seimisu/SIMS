@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Support;
+namespace App\Services\Scholar;
 
 use App\Models\Status;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-class ScholarStatuses
+class ScholarStatus
 {
     public const TYPE_SCHOLAR = 'scholar';
 

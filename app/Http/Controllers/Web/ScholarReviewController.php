@@ -29,11 +29,11 @@ use App\Notifications\ScholarFilesReviewed;
 use App\References\LocationClass;
 use App\Services\Academic\RecordEditRules;
 use App\Services\Academic\GradeMatching;
-use App\Support\IdempotencyGuard;
-use App\Support\PostgresSequenceSynchronizer;
-use App\Support\ScholarStatuses;
-use App\Support\SystemPermissions;
-use App\Support\UploadedFileHash;
+use App\Support\RepeatGuard;
+use App\Support\PostgresIds;
+use App\Services\Scholar\ScholarStatus;
+use App\Services\Access\UserPermissions;
+use App\Support\FileHash;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
@@ -199,7 +199,7 @@ class ScholarReviewController extends Controller
             DB::beginTransaction();
             $data = $request->validated();
             $file = $data['files'][0];
-            $fileHash = UploadedFileHash::uploadedFile($file);
+            $fileHash = FileHash::uploadedFile($file);
 
             if (ScholarUploadFile::where('file_hash', $fileHash)->whereNot('status', 'reject')->exists()) {
                 DB::rollBack();
@@ -312,7 +312,7 @@ class ScholarReviewController extends Controller
                 ])->get();
 
             foreach ($highTable as $admin) {
-                IdempotencyGuard::forSeconds("scholar-upload-notification:{$uploadedfile->id}:{$admin->id}", 60, fn () => $admin->notify(
+                RepeatGuard::forSeconds("scholar-upload-notification:{$uploadedfile->id}:{$admin->id}", 60, fn () => $admin->notify(
                     new ScholarFilesUploaded(
                         Auth::user()->profile->fullname,
                         Auth::user()->profile->agency->name,
@@ -459,7 +459,7 @@ class ScholarReviewController extends Controller
                 ->get();
 
             foreach ($highTable as $admin) {
-                IdempotencyGuard::forSeconds("scholar-validated-notification:{$file->id}:{$admin->id}:{$request['status']}", 60, fn () => $admin->notify(
+                RepeatGuard::forSeconds("scholar-validated-notification:{$file->id}:{$admin->id}:{$request['status']}", 60, fn () => $admin->notify(
                     new ScholarFilesReviewed(
                         $request['status'],
                         Auth::user()->profile->fullname,
@@ -488,7 +488,7 @@ class ScholarReviewController extends Controller
 
     public function gradeUpdate(Request $request, string $id)
     {
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
         if (! $permissions->can(Auth::user(), 'scholars.update')) {
             abort(403, 'Unauthorized');
         }
@@ -662,7 +662,7 @@ class ScholarReviewController extends Controller
 
             if ($statusChanged && $normalizedStatus === 'TERMINATED') {
                 Scholar::whereKey($termRecord->scholar_id)->update([
-                    ...ScholarStatuses::attributes('terminated'),
+                    ...ScholarStatus::attributes('terminated'),
                     'updated_at' => now(),
                 ]);
             }
@@ -859,7 +859,7 @@ class ScholarReviewController extends Controller
     public function gradeDelete(int $id)
     {
         try {
-            $permissions = app(SystemPermissions::class);
+            $permissions = app(UserPermissions::class);
             if (! $permissions->can(Auth::user(), 'scholars.update')) {
                 abort(403, 'Unauthorized');
             }
@@ -946,7 +946,7 @@ class ScholarReviewController extends Controller
         $connection->beginTransaction();
         //  dd($validatedScholar);
         try {
-            PostgresSequenceSynchronizer::synchronize('scholars');
+            PostgresIds::synchronize('scholars');
 
             foreach ($validatedScholar as $key => $data) {
 
@@ -1523,7 +1523,7 @@ class ScholarReviewController extends Controller
             return null;
         }
 
-        return ScholarStatuses::find($statusName);
+        return ScholarStatus::find($statusName);
     }
 
     private function matchedAddress($data): ?array

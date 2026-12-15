@@ -9,10 +9,10 @@ use App\Models\Reference;
 use App\Rules\LibraryDocument;
 use App\Rules\UniqueEntryName;
 use App\Services\Notifications\UserAlerts;
-use App\Support\LibraryAccess;
-use App\Support\DocumentFileAccess;
-use App\Support\SystemPermissions;
-use App\Support\UploadedFileHash;
+use App\Services\Library\LibraryAccess;
+use App\Services\Library\DocumentAccess;
+use App\Services\Access\UserPermissions;
+use App\Support\FileHash;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -25,7 +25,7 @@ class DocumentController extends Controller
     {
         $search = $request->input('search');
         $categorySearch = $request->input('categorySearch');
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
         $user = Auth::user();
         $regionalRegionCode = $permissions->shouldScopeToRegion($user)
             ? $permissions->regionCodeFor($user)
@@ -34,7 +34,7 @@ class DocumentController extends Controller
 
         return Inertia::render('Web/documentPage', [
             'documents' => Document::with(['category:id,name', 'targets'])
-                ->tap(fn ($query) => app(DocumentFileAccess::class)->visibleTo($query, $user))
+                ->tap(fn ($query) => app(DocumentAccess::class)->visibleTo($query, $user))
                 ->when($search, function ($query, $search) {
                     $query->where(function ($q) use ($search) {
                         $q->where('title', 'ILIKE', "%{$search}%")
@@ -86,7 +86,7 @@ class DocumentController extends Controller
     {
         $data = $this->validateDocument($request);
         $file = $request->file('file');
-        $fileHash = UploadedFileHash::uploadedFile($file);
+        $fileHash = FileHash::uploadedFile($file);
 
         if (Document::where('file_hash', $fileHash)->exists()) {
             return back()->with('flash', [
@@ -132,7 +132,7 @@ class DocumentController extends Controller
 
     public function update(Request $request, Document $document)
     {
-        app(DocumentFileAccess::class)->authorize($document, $request->user());
+        app(DocumentAccess::class)->authorize($document, $request->user());
         $data = $this->validateDocument($request, $document);
 
         $payload = [
@@ -148,7 +148,7 @@ class DocumentController extends Controller
 
         if ($request->hasFile('file')) {
             $file = $request->file('file');
-            $fileHash = UploadedFileHash::uploadedFile($file);
+            $fileHash = FileHash::uploadedFile($file);
 
             if (Document::where('file_hash', $fileHash)->whereKeyNot($document->id)->exists()) {
                 return back()->with('flash', [
@@ -189,7 +189,7 @@ class DocumentController extends Controller
 
     public function destroy(Document $document)
     {
-        app(DocumentFileAccess::class)->authorize($document, Auth::user());
+        app(DocumentAccess::class)->authorize($document, Auth::user());
         $document->delete();
 
         return back()->with('flash', [
@@ -259,7 +259,7 @@ class DocumentController extends Controller
             ->where('is_active', true)
             ->whereNotNull('published_at')
             ->where('published_at', '<=', now())
-            ->tap(fn ($query) => app(DocumentFileAccess::class)->visibleTo($query, $request->user()))
+            ->tap(fn ($query) => app(DocumentAccess::class)->visibleTo($query, $request->user()))
             ->latest('published_at')
             ->get()
             ->map(fn ($document) => [
@@ -280,7 +280,7 @@ class DocumentController extends Controller
 
     public function download(Document $document)
     {
-        app(DocumentFileAccess::class)->authorize($document, Auth::user());
+        app(DocumentAccess::class)->authorize($document, Auth::user());
         abort_unless(Storage::disk('sensitive')->exists($document->file_path), 404);
 
         return Storage::disk('sensitive')->download($document->file_path, $document->original_filename, [
@@ -291,7 +291,7 @@ class DocumentController extends Controller
 
     public function preview(Document $document)
     {
-        app(DocumentFileAccess::class)->authorize($document, Auth::user());
+        app(DocumentAccess::class)->authorize($document, Auth::user());
         abort_unless(Storage::disk('sensitive')->exists($document->file_path), 404);
 
         $safeToPreview = in_array($document->mime_type, ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], true);

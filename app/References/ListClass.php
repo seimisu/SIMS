@@ -11,7 +11,7 @@ use App\Models\NavigationItem;
 use App\Models\Status;
 use App\Models\Campus;
 use App\Models\School;
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 
@@ -96,7 +96,7 @@ class ListClass
             })->orderBy('id', 'desc')->paginate(10);
         } else {
 
-            $permissions = app(SystemPermissions::class);
+            $permissions = app(UserPermissions::class);
 
             if (Auth::check() && $permissions->shouldScopeToRegion(Auth::user()) && Auth::user()->is_verified) {
                 return
@@ -226,9 +226,9 @@ class ListClass
                 $scopeCampuses = function ($query) {
                     $query->where('is_delete', false)
                         ->where('is_active', true)
-                        ->when(Auth::check() && app(SystemPermissions::class)->shouldScopeToRegion(Auth::user()), function ($campusQuery) {
+                        ->when(Auth::check() && app(UserPermissions::class)->shouldScopeToRegion(Auth::user()), function ($campusQuery) {
                             $campusQuery->whereHas('address', function ($addressQuery) {
-                                $addressQuery->where('region_code', app(SystemPermissions::class)->regionCodeFor(Auth::user()));
+                                $addressQuery->where('region_code', app(UserPermissions::class)->regionCodeFor(Auth::user()));
                             });
                         });
                 };

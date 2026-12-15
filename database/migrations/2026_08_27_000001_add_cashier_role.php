@@ -1,6 +1,6 @@
 <?php
 
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -84,7 +84,7 @@ return new class extends Migration
 
     private function syncCashierPermissions(int $cashierId): void
     {
-        $permissionNames = SystemPermissions::ROLE_PERMISSIONS['cashier'] ?? [];
+        $permissionNames = UserPermissions::ROLE_PERMISSIONS['cashier'] ?? [];
         $permissionIds = DB::table('list_permissions')
             ->whereIn('name', $permissionNames)
             ->pluck('id');

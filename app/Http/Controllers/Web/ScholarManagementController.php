@@ -12,7 +12,7 @@ use App\Services\Scholar\Management\ScholarUpdates;
 use App\Services\Scholar\Requests\GradeRequests;
 use App\Services\Scholar\Requests\LandbankRequests;
 use App\Services\Scholar\Requests\ProfileRequests;
-use App\Support\SystemPermissions;
+use App\Services\Access\UserPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -23,7 +23,7 @@ class ScholarManagementController extends Controller
 {
     public function index(Request $request, LocationClass $location)
     {
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
         $user = Auth::user();
 
         $options = app(ScholarOptions::class)->build($request, $permissions);
@@ -112,7 +112,7 @@ class ScholarManagementController extends Controller
     public function update(string $id, string $type, Request $request)
     {
         try {
-            if (! app(SystemPermissions::class)->can(Auth::user(), 'scholars.update')) {
+            if (! app(UserPermissions::class)->can(Auth::user(), 'scholars.update')) {
                 abort(403, 'Unauthorized');
             }
 
@@ -202,7 +202,7 @@ class ScholarManagementController extends Controller
 
 
         $user = Auth::user();
-        $permissions = app(SystemPermissions::class);
+        $permissions = app(UserPermissions::class);
 
         if (! $permissions->can($user, 'scholars.landbank.view-sensitive')) {
             abort(403, 'Unauthorized');
@@ -227,7 +227,7 @@ class ScholarManagementController extends Controller
     public function profileRequest(string $type, Request $request)
     {
         $permission = $type === 'accept' ? 'profile-requests.approve' : 'profile-requests.reject';
-        if (! app(SystemPermissions::class)->can(Auth::user(), $permission)) {
+        if (! app(UserPermissions::class)->can(Auth::user(), $permission)) {
             abort(403, 'Unauthorized');
         }
 
@@ -239,7 +239,7 @@ class ScholarManagementController extends Controller
     public function landbankRequest(string $type, Request $request)
     {
         $permission = $type === 'accept' ? 'landbank-requests.approve' : 'landbank-requests.reject';
-        if (! app(SystemPermissions::class)->can(Auth::user(), $permission)) {
+        if (! app(UserPermissions::class)->can(Auth::user(), $permission)) {
             abort(403, 'Unauthorized');
         }
 
@@ -251,7 +251,7 @@ class ScholarManagementController extends Controller
     public function gradeRequest(string $type, Request $request)
     {
         $permission = $type === 'accept' ? 'grade-submissions.approve' : 'grade-submissions.reject';
-        if (! app(SystemPermissions::class)->can(Auth::user(), $permission)) {
+        if (! app(UserPermissions::class)->can(Auth::user(), $permission)) {
             abort(403, 'Unauthorized');
         }
 
