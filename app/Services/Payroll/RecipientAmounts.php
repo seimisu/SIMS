@@ -2,7 +2,7 @@
 
 namespace App\Services\Payroll;
 
-use App\Models\BatchRecipients;
+use App\Models\BatchRecipient;
 use App\Models\RecipientAllowance;
 use App\Models\RecipientStipend;
 use App\Models\RecipientWithheld;
@@ -19,7 +19,7 @@ class RecipientAmounts
 
         foreach ($recipients as $item) {
             $recipientId = Hashids::decode($item['id'])[0] ?? 0;
-            $recipient = BatchRecipients::where('batch_id', $batchId)->findOrFail($recipientId);
+            $recipient = BatchRecipient::where('batch_id', $batchId)->findOrFail($recipientId);
 
             if ($recipient->is_for_removal_from_payroll || $recipient->status === 'for_removal_from_payroll') {
                 continue;
@@ -53,7 +53,7 @@ class RecipientAmounts
         return $changed;
     }
 
-    private function saveStipends(BatchRecipients $recipient, array $item): array
+    private function saveStipends(BatchRecipient $recipient, array $item): array
     {
         $totalStipend = 0;
         $changed = false;
@@ -81,7 +81,7 @@ class RecipientAmounts
     }
 
     private function saveAllowances(
-        BatchRecipients $recipient,
+        BatchRecipient $recipient,
         array $item,
         array $allowanceTypeIds,
         float $learningMaterials,
@@ -138,7 +138,7 @@ class RecipientAmounts
         return $changed;
     }
 
-    private function saveWithheld(BatchRecipients $recipient, array $item, float $totalWithheld): bool
+    private function saveWithheld(BatchRecipient $recipient, array $item, float $totalWithheld): bool
     {
         if ($totalWithheld > 0) {
             $withheld = RecipientWithheld::updateOrCreate(

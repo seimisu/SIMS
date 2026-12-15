@@ -2,9 +2,9 @@
 
 namespace App\Services\Scholar\Management;
 
-use App\Models\ActivityLogs;
-use App\Models\ListStatuses;
-use App\Models\Scholars;
+use App\Models\ActivityLog;
+use App\Models\Status;
+use App\Models\Scholar;
 use App\Support\ScholarStatuses;
 use Carbon\Carbon;
 use Illuminate\Support\Arr;
@@ -15,7 +15,7 @@ class ScholarUpdates
 {
     public function updatePersonal(int $scholarId, array $data): array
     {
-        $scholar = Scholars::findOrFail($scholarId);
+        $scholar = Scholar::findOrFail($scholarId);
         $slice = data_get($data, 'fulladdress.id')
             ? explode('-', data_get($data, 'fulladdress.id'))
             : null;
@@ -54,7 +54,7 @@ class ScholarUpdates
         ];
     }
 
-    private function updateProfile(Scholars $scholar, int $scholarId, array $data): void
+    private function updateProfile(Scholar $scholar, int $scholarId, array $data): void
     {
         $profile = $scholar->profile()->updateOrCreate(
             ['scholar_id' => $scholar->id],
@@ -78,7 +78,7 @@ class ScholarUpdates
         }
     }
 
-    private function updateAddress(Scholars $scholar, int $scholarId, array $data, ?array $slice): void
+    private function updateAddress(Scholar $scholar, int $scholarId, array $data, ?array $slice): void
     {
         $addressData = [
             'address' => $data['address'] ?? null,
@@ -104,7 +104,7 @@ class ScholarUpdates
         }
     }
 
-    private function updateAddressCurrent(Scholars $scholar, int $scholarId, array $data, ?array $slice): void
+    private function updateAddressCurrent(Scholar $scholar, int $scholarId, array $data, ?array $slice): void
     {
         $addressData = [
             'address' => $data['addressCurrent'] ?? null,
@@ -130,7 +130,7 @@ class ScholarUpdates
         }
     }
 
-    private function updateSchool(Scholars $scholar, int $scholarId, array $data): void
+    private function updateSchool(Scholar $scholar, int $scholarId, array $data): void
     {
         if (! isset($data['schoolId']) || ! data_get($data, 'school.id') || ! data_get($data, 'course.id')) {
             return;
@@ -155,7 +155,7 @@ class ScholarUpdates
         }
     }
 
-    private function updateLandbank(Scholars $scholar, int $scholarId, array $data): void
+    private function updateLandbank(Scholar $scholar, int $scholarId, array $data): void
     {
         $isMaskedName = ($data['acc_name'] ?? null) === '**********************';
         $isMaskedNo = ($data['acc_no'] ?? null) === '**********************';
@@ -179,7 +179,7 @@ class ScholarUpdates
         }
     }
 
-    private function updateGuardian(Scholars $scholar, array $data): void
+    private function updateGuardian(Scholar $scholar, array $data): void
     {
         $scholar->parent()->updateOrCreate(
             ['scholar_id' => $scholar->id],
@@ -194,7 +194,7 @@ class ScholarUpdates
 
     private function logChange(int $scholarId, string $type, array $previous, array $changes): void
     {
-        ActivityLogs::create([
+        ActivityLog::create([
             'previous_data' => $previous,
             'changes_data' => $changes,
             'request_type' => $type,
@@ -203,7 +203,7 @@ class ScholarUpdates
         ]);
     }
 
-    private function scholarStatus(?string $statusName): ?ListStatuses
+    private function scholarStatus(?string $statusName): ?Status
     {
         if (! filled($statusName)) {
             return null;
@@ -214,7 +214,7 @@ class ScholarUpdates
 
     public function transferSchool(int $scholarId, array $data): array
     {
-        $scholar = Scholars::findOrFail($scholarId);
+        $scholar = Scholar::findOrFail($scholarId);
 
         $scholar->schoolInfo()->create([
             'campus_id' => $data['school']['id'],

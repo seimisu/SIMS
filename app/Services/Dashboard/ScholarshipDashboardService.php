@@ -2,8 +2,8 @@
 
 namespace App\Services\Dashboard;
 
-use App\Models\LocationRegions;
-use App\Models\Scholars;
+use App\Models\Region;
+use App\Models\Scholar;
 use App\Support\SystemPermissions;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -20,7 +20,7 @@ class ScholarshipDashboardService
             $asOfMonth = now()->format('Y-m');
         }
         $asOfDate = Carbon::createFromFormat('!Y-m', $asOfMonth)->endOfMonth();
-        $scholars = Scholars::with([
+        $scholars = Scholar::with([
             'program:id,name',
             'profile:sex,scholar_id',
             'status:id,name',
@@ -37,7 +37,7 @@ class ScholarshipDashboardService
                 'label' => $asOfDate->format('F Y'),
                 'year' => (int) $asOfDate->year,
             ],
-            ...$this->summarize($scholars, LocationRegions::select('code', 'region', 'name')->get()),
+            ...$this->summarize($scholars, Region::select('code', 'region', 'name')->get()),
         ]);
     }
 

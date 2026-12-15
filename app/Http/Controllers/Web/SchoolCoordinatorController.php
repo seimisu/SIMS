@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\AuditLogs;
-use App\Models\ListCourse;
-use App\Models\SchoolCampuses;
+use App\Models\AuditLog;
+use App\Models\Course;
+use App\Models\Campus;
 use App\Models\User;
 use App\Notifications\SchoolUpdated;
 use App\References\ListClass;
@@ -23,7 +23,7 @@ class SchoolCoordinatorController extends Controller
     public function index(Request $request, ListClass $ref)
     {
         $campus_id = Auth::user()->school_id;
-        $campus = SchoolCampuses::notDeleted()->select('id', 'school_id', 'generated_name', 'grading_id', 'term_id')->findOrFail($campus_id);
+        $campus = Campus::notDeleted()->select('id', 'school_id', 'generated_name', 'grading_id', 'term_id')->findOrFail($campus_id);
         $search = $request->input('search');
 
         return Inertia::render('Web/schoolCoordinatorPage', [
@@ -91,7 +91,7 @@ class SchoolCoordinatorController extends Controller
                     'term_id' => $course->campus->term_id,
                     'curriculumCount' => $course->curriculum()->where('is_delete', false)->count(),
                 ]),
-            'logs' => AuditLogs::where('user_id', Auth::id())
+            'logs' => AuditLog::where('user_id', Auth::id())
                 ->latest()
                 ->limit(15)
                 ->get()
@@ -123,7 +123,7 @@ class SchoolCoordinatorController extends Controller
                     ])
             ),
             'programOptions' => Inertia::optional(
-                fn () => ListCourse::where('is_delete', false)
+                fn () => Course::where('is_delete', false)
                     ->whereDoesntHave('schoolCampuses', fn ($q) => $q->where('campus_id', $campus_id))
                     ->get()
                     ->map(fn ($course) => [
@@ -195,7 +195,7 @@ class SchoolCoordinatorController extends Controller
             'withdrawn' => ['nullable', 'boolean'],
         ]);
 
-        $campus = SchoolCampuses::notDeleted()->with('grading:id,name')->findOrFail($campus_id);
+        $campus = Campus::notDeleted()->with('grading:id,name')->findOrFail($campus_id);
         $validator->validate($campus, $validated);
 
         $grade = $campus->grades()->create([
@@ -209,7 +209,7 @@ class SchoolCoordinatorController extends Controller
             'is_withdrawn' => $validated['withdrawn'] ?? false,
         ]);
 
-        AuditLogs::create([
+        AuditLog::create([
             'user_id' => Auth::id(),
             'old_data' => null,
             'new_data' => [
@@ -237,12 +237,12 @@ class SchoolCoordinatorController extends Controller
         $campus_id = Auth::user()->school_id;
         $grade_id = Hashids::decode($id)[0] ?? null;
 
-        $campus = SchoolCampuses::notDeleted()->findOrFail($campus_id);
+        $campus = Campus::notDeleted()->findOrFail($campus_id);
         $grade = $campus->grades()->findOrFail($grade_id);
 
         $grade->update(['is_delete' => true]);
 
-        AuditLogs::create([
+        AuditLog::create([
             'user_id' => Auth::id(),
             'old_data' => [
                 'grade' => $grade->grade,
@@ -286,8 +286,8 @@ class SchoolCoordinatorController extends Controller
             'specializations.*.starts_at_year' => ['required', 'integer', 'min:1', 'lte:years'],
         ]);
 
-        $course = ListCourse::find($validatedData['course']['id']);
-        $campus = SchoolCampuses::notDeleted()->findOrFail($campus_id);
+        $course = Course::find($validatedData['course']['id']);
+        $campus = Campus::notDeleted()->findOrFail($campus_id);
 
         if ($campus->courses()->where('course_id', $course->id)->exists()) {
             return redirect()->back()->with([
@@ -308,7 +308,7 @@ class SchoolCoordinatorController extends Controller
             $campusCourse->specializations()->create($specialization);
         }
 
-        AuditLogs::create([
+        AuditLog::create([
             'user_id' => Auth::id(),
             'old_data' => null,
             'new_data' => [
@@ -331,7 +331,7 @@ class SchoolCoordinatorController extends Controller
     public function updateInfo(Request $request)
     {
         $campus_id = Auth::user()->school_id;
-        $campus = SchoolCampuses::notDeleted()->findOrFail($campus_id);
+        $campus = Campus::notDeleted()->findOrFail($campus_id);
 
         $validatedData = $request->validate([
             'president' => 'required|string|max:255',
@@ -362,7 +362,7 @@ class SchoolCoordinatorController extends Controller
                 'created_at',
             ]);
 
-            AuditLogs::create([
+            AuditLog::create([
                 'user_id' => Auth::id(),
                 'old_data' => $oldData,
                 'new_data' => $newData,

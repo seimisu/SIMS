@@ -2,8 +2,8 @@
 
 namespace App\Support;
 
-use App\Models\LocationRegions;
-use App\Models\SchoolCampuses;
+use App\Models\Region;
+use App\Models\Campus;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -13,7 +13,7 @@ class LibraryAccess
 {
     public function options(?string $lockedRegionCode = null): array
     {
-        $regions = LocationRegions::where('is_active', true)
+        $regions = Region::where('is_active', true)
             ->when($lockedRegionCode, fn ($query) => $query->where('code', $lockedRegionCode))
             ->orderBy('region')
             ->get()
@@ -23,7 +23,7 @@ class LibraryAccess
             ])
             ->values();
 
-        $schools = SchoolCampuses::query()
+        $schools = Campus::query()
             ->with('address:id,campus_id,region_code')
             ->where('is_active', true)
             ->where('is_delete', false)
@@ -62,7 +62,7 @@ class LibraryAccess
         $collection = collect($targets);
         $regionTargets = $collection->where('target_type', 'region')->pluck('target_id')->filter()->map(fn ($id) => (string) $id);
         $schoolTargets = $collection->where('target_type', 'school')->pluck('target_id')->filter()->map(fn ($id) => (int) $id);
-        $validRegions = LocationRegions::whereIn('code', $regionTargets)
+        $validRegions = Region::whereIn('code', $regionTargets)
             ->where('is_active', true)
             ->pluck('code')
             ->map(fn ($code) => (string) $code);
@@ -73,7 +73,7 @@ class LibraryAccess
             ]);
         }
 
-        $validSchools = SchoolCampuses::query()
+        $validSchools = Campus::query()
             ->whereIn('id', $schoolTargets)
             ->where('is_active', true)
             ->where('is_delete', false)

@@ -2,9 +2,9 @@
 
 namespace App\Services\Payroll;
 
-use App\Models\Batches;
-use App\Models\BatchRecipients;
-use App\Models\Scholars;
+use App\Models\PayrollBatch;
+use App\Models\BatchRecipient;
+use App\Models\Scholar;
 use Carbon\Carbon;
 
 class RecipientAssignment
@@ -19,7 +19,7 @@ class RecipientAssignment
     ) {}
 
     public function attachScholarsToBatch(
-        Batches $batch,
+        PayrollBatch $batch,
         iterable $scholarIds,
         int $batchScholarLimit,
         array $ignoredDuplicateBatchIds = []
@@ -37,11 +37,11 @@ class RecipientAssignment
             ->values()
             ->all();
         $latestStatus = $this->statuses->currentBatchStatus($batch);
-        $scholars = Scholars::with(['profile:scholar_id,birthdate', 'landbank:scholar_id,account_number'])
+        $scholars = Scholar::with(['profile:scholar_id,birthdate', 'landbank:scholar_id,account_number'])
             ->whereIn('id', $scholarIds)
             ->get()
             ->keyBy('id');
-        $sameTermRecipientScholarIds = BatchRecipients::whereIn('scholar_id', $scholarIds)
+        $sameTermRecipientScholarIds = BatchRecipient::whereIn('scholar_id', $scholarIds)
             ->whereNotIn('batch_id', $ignoredDuplicateBatchIds)
             ->whereHas('batch', function ($query) use ($batch) {
                 $query->where('region', $batch->region)
@@ -73,7 +73,7 @@ class RecipientAssignment
 
             if (
                 $remainingSlots <= 0
-                && ! BatchRecipients::where('batch_id', $batch->id)
+                && ! BatchRecipient::where('batch_id', $batch->id)
                     ->where('scholar_id', $scholar->id)
                     ->exists()
             ) {
@@ -83,7 +83,7 @@ class RecipientAssignment
             $standing = $standingsByScholar->get($scholar->id);
             $recipientMonthlyLiving = $this->eligibility->isPartialAllowanceStanding($standing) ? $monthlyLiving / 2 : $monthlyLiving;
             $totalMonthlyLiving = $recipientMonthlyLiving * 5;
-            $recipient = BatchRecipients::firstOrCreate(
+            $recipient = BatchRecipient::firstOrCreate(
                 ['batch_id' => $batch->id, 'scholar_id' => $scholar->id],
                 [
                     'account_no' => $scholar->landbank?->account_number,
@@ -133,9 +133,9 @@ class RecipientAssignment
         return ['added' => $addedCount, 'attached' => $attachedCount, 'scholar_ids' => $attachedScholarIds];
     }
 
-    public function moveMarkedRecipientsToNextBatch(Batches $sourceBatch, int $batchScholarLimit): int
+    public function moveMarkedRecipientsToNextBatch(PayrollBatch $sourceBatch, int $batchScholarLimit): int
     {
-        $recipients = BatchRecipients::with(['stipends', 'withhelds', 'allowances'])
+        $recipients = BatchRecipient::with(['stipends', 'withhelds', 'allowances'])
             ->where('batch_id', $sourceBatch->id)
             ->where(function ($query) {
                 $query->where('is_for_removal_from_payroll', true)
@@ -184,10 +184,10 @@ class RecipientAssignment
             return 0;
         }
 
-        $targetRecipientsByScholar = BatchRecipients::where('batch_id', $targetBatch->id)
+        $targetRecipientsByScholar = BatchRecipient::where('batch_id', $targetBatch->id)
             ->whereIn('scholar_id', $attachedScholarIds)
             ->get()
-            ->keyBy(fn (BatchRecipients $recipient) => (int) $recipient->scholar_id);
+            ->keyBy(fn (BatchRecipient $recipient) => (int) $recipient->scholar_id);
 
         foreach ($recipients as $recipient) {
             if (! $attachedScholarIds->contains((int) $recipient->scholar_id)) {

@@ -283,6 +283,6 @@ class StudentProfileRequest extends Model
 
     public function scholar()
     {
-        return $this->belongsTo(Scholars::class, 'scholar_id', 'id');
+        return $this->belongsTo(Scholar::class, 'scholar_id', 'id');
     }
 }

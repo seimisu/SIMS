@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\LocationProvinceRequest;
-use App\Models\LocationProvinces;
+use App\Models\Province;
 use App\References\LocationClass;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,7 +24,7 @@ class LocationProvinceController extends Controller
     {
         $data = $request->validated();
 
-        $province = LocationProvinces::firstOrCreate([
+        $province = Province::firstOrCreate([
             'code' => $data['code'],
             'is_delete' => false,
         ], [
@@ -44,7 +44,7 @@ class LocationProvinceController extends Controller
     {
 
         $data = $request->validated();
-        $find = LocationProvinces::findOrFail($id);
+        $find = Province::findOrFail($id);
 
         if ($type == 'form') {
             $find->update([
@@ -70,7 +70,7 @@ class LocationProvinceController extends Controller
 
     function destroy(int $id)
     {
-        $find = LocationProvinces::findOrFail($id);
+        $find = Province::findOrFail($id);
         $find->update([
             'is_delete' => true,
         ]);

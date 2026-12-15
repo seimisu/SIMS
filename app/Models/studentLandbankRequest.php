@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
-class studentLandbankRequest extends Model
+class StudentLandbankRequest extends Model
 {
     protected $connection = 'scholars';
 
@@ -185,6 +185,6 @@ class studentLandbankRequest extends Model
 
     public function scholar()
     {
-        return $this->belongsTo(Scholars::class, 'scholar_id', 'id');
+        return $this->belongsTo(Scholar::class, 'scholar_id', 'id');
     }
 }

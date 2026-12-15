@@ -2,8 +2,8 @@
 
 namespace App\Services\Payroll;
 
-use App\Models\Batches;
-use App\Models\BatchRecipients;
+use App\Models\PayrollBatch;
+use App\Models\BatchRecipient;
 use App\Models\PayrollBatchActivityLog;
 use App\Support\SystemPermissions;
 use Illuminate\Support\Facades\Auth;
@@ -12,9 +12,9 @@ use Illuminate\Support\Str;
 class ActivityLog
 {
     public function log(
-        Batches $batch,
+        PayrollBatch $batch,
         string $action,
-        ?BatchRecipients $recipient = null,
+        ?BatchRecipient $recipient = null,
         ?string $oldStatus = null,
         ?string $newStatus = null,
         ?string $remarks = null,
@@ -33,7 +33,7 @@ class ActivityLog
         ]);
     }
 
-    public function visibleLogs(Batches $batch)
+    public function visibleLogs(PayrollBatch $batch)
     {
         $user = Auth::user();
         $permissions = app(SystemPermissions::class);

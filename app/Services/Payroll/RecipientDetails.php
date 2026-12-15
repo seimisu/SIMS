@@ -2,8 +2,8 @@
 
 namespace App\Services\Payroll;
 
-use App\Models\Batches;
-use App\Models\BatchRecipients;
+use App\Models\PayrollBatch;
+use App\Models\BatchRecipient;
 use App\Support\SystemPermissions;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -18,9 +18,9 @@ class RecipientDetails
         private readonly PayrollStatus $statuses
     ) {}
 
-    public function liveRows(Batches $batch)
+    public function liveRows(PayrollBatch $batch)
     {
-        $recipients = BatchRecipients::with([
+        $recipients = BatchRecipient::with([
             'scholar.profile:scholar_id,fname,mname,lname,suffix,email,birthdate',
             'scholar.program:id,name',
             'scholar.schoolInfo' => fn ($query) => $query

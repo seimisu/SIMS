@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\RouteRequest;
-use App\Models\ListRoutes;
+use App\Models\NavigationItem;
 use App\References\ListClass;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -29,7 +29,7 @@ class RouteController extends Controller
 
 
 
-        $route = ListRoutes::firstOrCreate([
+        $route = NavigationItem::firstOrCreate([
             'slug'          => $data['slug'],
             'is_delete'     => false,
         ], [
@@ -53,7 +53,7 @@ class RouteController extends Controller
     {
 
         $data = $request->validated();
-        $find = ListRoutes::findOrFail($id);
+        $find = NavigationItem::findOrFail($id);
 
         if ($type == 'form') {
             $find->update([
@@ -83,7 +83,7 @@ class RouteController extends Controller
 
     function destroy(int $id)
     {
-        $find = ListRoutes::findOrFail($id);
+        $find = NavigationItem::findOrFail($id);
         $find->update([
             'is_delete' => true,
 

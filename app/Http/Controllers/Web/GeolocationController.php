@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\GeolocationRequest;
 use App\Imports\GeolocationImport;
-use App\Models\GeolocationFiles;
-use App\Models\geolocations;
+use App\Models\GeolocationFile;
+use App\Models\Geolocation;
 use App\Support\UploadedFileHash;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +19,7 @@ class GeolocationController extends Controller
     public function index()
     {
         return Inertia::render('Web/geolocationPage', [
-            'locations' => geolocations::paginate(10)->toArray()
+            'locations' => Geolocation::paginate(10)->toArray()
         ]);
     }
 
@@ -29,7 +29,7 @@ class GeolocationController extends Controller
         $file = $data['files'][0];
         $fileHash = UploadedFileHash::uploadedFile($file);
 
-        if (GeolocationFiles::where('file_hash', $fileHash)->exists()) {
+        if (GeolocationFile::where('file_hash', $fileHash)->exists()) {
             return redirect()->back()->with('flash', [
                 'status'  => 'info',
                 'title'   => 'Geolocation File Already Imported',
@@ -49,7 +49,7 @@ class GeolocationController extends Controller
                     'sensitive'
                 );
 
-                GeolocationFiles::create([
+                GeolocationFile::create([
                     'filename' =>  $file->getClientOriginalName(),
                     'path' =>  $path,
                     'created_by' => Auth::user()->profile->fullname,

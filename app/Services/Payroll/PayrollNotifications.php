@@ -2,14 +2,14 @@
 
 namespace App\Services\Payroll;
 
-use App\Models\Batches;
+use App\Models\PayrollBatch;
 use App\Services\Notifications\UserAlerts;
 
 class PayrollNotifications
 {
     public function __construct(private readonly UserAlerts $notifications) {}
 
-    public function sendStatusChange(Batches $batch, string $status): void
+    public function sendStatusChange(PayrollBatch $batch, string $status): void
     {
         $batchName = $batch->name ?: 'Payroll batch #'.$batch->id;
 

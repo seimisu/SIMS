@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\StatusRequest;
-use App\Models\ListStatuses;
+use App\Models\Status;
 use App\References\ListClass;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,7 +24,7 @@ class StatusController extends Controller
     {
         $data = $request->validated();
 
-        $status = ListStatuses::firstOrCreate([
+        $status = Status::firstOrCreate([
             'name' => $data['name'],
             'type' => $data['type'],
             'is_delete' => false,
@@ -44,7 +44,7 @@ class StatusController extends Controller
     {
 
         $data = $request->validated();
-        $find = ListStatuses::findOrFail($id);
+        $find = Status::findOrFail($id);
 
         if ($type == 'form') {
             $find->update([
@@ -70,7 +70,7 @@ class StatusController extends Controller
     function destroy(
         int $id
     ) {
-        $find = ListStatuses::findOrFail($id);
+        $find = Status::findOrFail($id);
         $find->update([
             'is_delete' => true,
         ]);

@@ -2,10 +2,10 @@
 
 namespace App\Services\Dashboard;
 
-use App\Models\ListPrograms;
-use App\Models\ListRole;
-use App\Models\Scholars;
-use App\Models\SchoolCampuses;
+use App\Models\Program;
+use App\Models\Role;
+use App\Models\Scholar;
+use App\Models\Campus;
 use App\Models\User;
 use App\Support\SystemPermissions;
 use Illuminate\Http\Request;
@@ -21,15 +21,15 @@ class AdminDashboardService
                 'total_users' => User::where('is_delete', false)->count(),
                 'active_users' => User::where('is_delete', false)->where('is_active', true)->count(),
                 'inactive_users' => User::where('is_delete', false)->where('is_active', false)->count(),
-                'total_scholars' => Scholars::where('is_delete', false)->count(),
-                'total_schools' => SchoolCampuses::where('is_delete', false)->count(),
-                'total_programs' => ListPrograms::where('is_delete', false)->count(),
-                'active_programs' => ListPrograms::where('is_delete', false)->where('is_active', true)->count(),
+                'total_scholars' => Scholar::where('is_delete', false)->count(),
+                'total_schools' => Campus::where('is_delete', false)->count(),
+                'total_programs' => Program::where('is_delete', false)->count(),
+                'active_programs' => Program::where('is_delete', false)->where('is_active', true)->count(),
                 'pending_users' => User::where('is_delete', false)
                     ->where('is_active', true)
                     ->where('is_verified', false)
                     ->count(),
-                'role_distribution' => ListRole::where('is_delete', false)
+                'role_distribution' => Role::where('is_delete', false)
                     ->withCount([
                         'users as active_users_count' => fn ($query) => $query
                             ->where('is_delete', false)

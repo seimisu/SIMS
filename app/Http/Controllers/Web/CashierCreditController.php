@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\Batches;
+use App\Models\PayrollBatch;
 use App\Services\Notifications\UserAlerts;
 use App\Services\Payroll\ActivityLog;
 use App\Services\Payroll\AllowanceCredit;
@@ -27,7 +27,7 @@ class CashierCreditController extends Controller
         abort_unless($month >= 1 && $month <= 5, 404);
         abort_unless(app(SystemPermissions::class)->can(Auth::user(), 'payroll.credits.view'), 403);
 
-        $batch = Batches::findOrFail(Hashids::decode($id)[0] ?? 0);
+        $batch = PayrollBatch::findOrFail(Hashids::decode($id)[0] ?? 0);
         abort_unless(app(PayrollStatus::class)->currentBatchStatus($batch) === 'approved_payroll', 422);
 
         $service = app(StipendCredit::class);
@@ -59,7 +59,7 @@ class CashierCreditController extends Controller
     {
         abort_unless(app(SystemPermissions::class)->can(Auth::user(), 'payroll.credits.view'), 403);
 
-        $batch = Batches::findOrFail(Hashids::decode($id)[0] ?? 0);
+        $batch = PayrollBatch::findOrFail(Hashids::decode($id)[0] ?? 0);
         abort_unless(app(PayrollStatus::class)->currentBatchStatus($batch) === 'approved_payroll', 422);
 
         $service = app(AllowanceCredit::class);
@@ -85,7 +85,7 @@ class CashierCreditController extends Controller
             abort(403);
         }
 
-        $batch = Batches::findOrFail(Hashids::decode($id)[0] ?? 0);
+        $batch = PayrollBatch::findOrFail(Hashids::decode($id)[0] ?? 0);
 
         if (app(PayrollStatus::class)->currentBatchStatus($batch) !== 'approved_payroll') {
             return redirect()->back()->with('flash', [
@@ -166,7 +166,7 @@ class CashierCreditController extends Controller
         $creditStatus = $request->input('credit_status');
         $credits = app(StipendCredit::class);
         $allowanceCredits = app(AllowanceCredit::class);
-        $baseQuery = Batches::query()
+        $baseQuery = PayrollBatch::query()
             ->whereNull('deleted_at')
             ->where(function ($query) {
                 $query->where('is_historical', false)
@@ -267,7 +267,7 @@ class CashierCreditController extends Controller
         }
 
         $batchId = Hashids::decode($id)[0] ?? 0;
-        $batch = Batches::findOrFail($batchId);
+        $batch = PayrollBatch::findOrFail($batchId);
         $status = app(PayrollStatus::class)->currentBatchStatus($batch);
 
         if ($status !== 'approved_payroll') {
@@ -358,7 +358,7 @@ class CashierCreditController extends Controller
         ]);
     }
 
-    private function approvedAt(Batches $batch): ?string
+    private function approvedAt(PayrollBatch $batch): ?string
     {
         $approvedAt = $batch->logs()
             ->where('status', 'approved_payroll')

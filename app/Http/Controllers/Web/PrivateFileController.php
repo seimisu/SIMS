@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\Batches;
-use App\Models\ScholarUploadedFiles;
+use App\Models\PayrollBatch;
+use App\Models\ScholarUploadFile;
 use App\Support\SystemPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -14,7 +14,7 @@ class PrivateFileController extends Controller
 {
     public function payroll(Request $request, string $batch, string $file)
     {
-        $batch = Batches::findOrFail(Hashids::decode($batch)[0] ?? 0);
+        $batch = PayrollBatch::findOrFail(Hashids::decode($batch)[0] ?? 0);
         $access = app(SystemPermissions::class);
         if ($access->shouldScopeToRegion($request->user())) {
             abort_unless($access->agencyNameFor($request->user()) && filled($batch->region), 403);
@@ -40,7 +40,7 @@ class PrivateFileController extends Controller
     {
         $permissions = app(SystemPermissions::class);
         abort_unless($permissions->can($request->user(), 'scholars.review'), 403);
-        $file = ScholarUploadedFiles::findOrFail(Hashids::decode($file)[0] ?? 0);
+        $file = ScholarUploadFile::findOrFail(Hashids::decode($file)[0] ?? 0);
         if ($permissions->shouldScopeToRegion($request->user())) {
             $agency = $permissions->agencyNameFor($request->user());
             abort_unless($agency && strcasecmp($agency, $file->region_office ?? '') === 0, 403);

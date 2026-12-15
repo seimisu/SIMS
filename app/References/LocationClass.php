@@ -2,10 +2,10 @@
 
 namespace App\References;
 
-use App\Models\LocationBarangays;
-use App\Models\LocationCity;
-use App\Models\LocationProvinces;
-use App\Models\LocationRegions;
+use App\Models\Barangay;
+use App\Models\City;
+use App\Models\Province;
+use App\Models\Region;
 use App\Support\SystemPermissions;
 use Illuminate\Support\Facades\Auth;
 
@@ -14,7 +14,7 @@ class LocationClass
     public function get_regions(bool $main, $search = null)
     {
         if ($main) {
-            return LocationRegions::where('is_delete', false)->when($search, function ($query) {
+            return Region::where('is_delete', false)->when($search, function ($query) {
                 $search = strtolower(request('search'));
                 $query->where(function ($query) use ($search) {
                     $query->whereRaw('LOWER(name) LIKE ?', ["%{$search}%"])
@@ -25,7 +25,7 @@ class LocationClass
             })->orderBy('id')->paginate(10);
         } else {
             return
-                LocationRegions::where('is_active', true)->where('is_delete', false)->get()->when($search, function ($query) {
+                Region::where('is_active', true)->where('is_delete', false)->get()->when($search, function ($query) {
                     $search = strtolower(request('search'));
                     $query->where(function ($query) use ($search) {
                         $query->whereRaw('LOWER(name) LIKE ?', ["%{$search}%"]);
@@ -43,7 +43,7 @@ class LocationClass
     public function get_provinces(bool $main, $search = null)
     {
         if ($main) {
-            return LocationProvinces::where('is_delete', false)->when($search, function ($query) {
+            return Province::where('is_delete', false)->when($search, function ($query) {
                 $search = strtolower(request('search'));
 
                 $query->where(function ($query) use ($search) {
@@ -54,7 +54,7 @@ class LocationClass
             })->orderBy('id')->paginate(10);
         } else {
             return
-                LocationProvinces::where('is_active', true)->where('is_delete', false)->get()->when($search, function ($query) {
+                Province::where('is_active', true)->where('is_delete', false)->get()->when($search, function ($query) {
                     $search = strtolower(request('search'));
                     $query->where(function ($query) use ($search) {
                         $query->whereRaw('LOWER(name) LIKE ?', ["%{$search}%"]);
@@ -72,7 +72,7 @@ class LocationClass
     public function get_cities(bool $main, $search = null)
     {
         if ($main) {
-            return LocationCity::where('is_delete', false)->when($search, function ($query) {
+            return City::where('is_delete', false)->when($search, function ($query) {
                 $search = strtolower(request('search'));
                 $query->where(function ($query) use ($search) {
                     $query->whereRaw('LOWER(name) LIKE ?', ["%{$search}%"])
@@ -82,7 +82,7 @@ class LocationClass
             })->orderBy('id')->paginate(10);
         } else {
             return
-                LocationCity::where('is_active', true)->where('is_delete', false)->get()->when($search, function ($query) {
+                City::where('is_active', true)->where('is_delete', false)->get()->when($search, function ($query) {
                     $search = strtolower(request('search'));
                     $query->where(function ($query) use ($search) {
                         $query->whereRaw('LOWER(name) LIKE ?', ["%{$search}%"]);
@@ -99,7 +99,7 @@ class LocationClass
     public function get_barangay(bool $main, $search = null)
     {
         if ($main) {
-            return LocationBarangays::where('is_delete', false)->when($search, function ($query) {
+            return Barangay::where('is_delete', false)->when($search, function ($query) {
                 $search = strtolower(request('search'));
                 $query->where(function ($query) use ($search) {
                     $query->whereRaw('LOWER(name) LIKE ?', ["%{$search}%"])
@@ -109,7 +109,7 @@ class LocationClass
             })->orderBy('id')->paginate(10);
         } else {
             return
-                LocationBarangays::where('is_active', true)->where('is_delete', false)->limit(10)->get()->when($search, function ($query) {
+                Barangay::where('is_active', true)->where('is_delete', false)->limit(10)->get()->when($search, function ($query) {
                     $search = strtolower(request('search'));
                     $query->where(function ($query) use ($search) {
                         $query->whereRaw('LOWER(name) LIKE ?', ["%{$search}%"]);
@@ -126,7 +126,7 @@ class LocationClass
     public function getFullAddress($search  = '', $filterRegion = true)
     {
 
-        return LocationBarangays::where('is_active', true)
+        return Barangay::where('is_active', true)
             ->where('is_delete', false)
             ->with(['cityCode.provinceCode.regionCode'])
             ->when(

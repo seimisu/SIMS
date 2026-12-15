@@ -3,12 +3,12 @@
 namespace App\Services\Payroll;
 
 use App\Models\AllowanceType;
-use App\Models\Batches;
-use App\Models\BatchRecipients;
+use App\Models\PayrollBatch;
+use App\Models\BatchRecipient;
 use App\Models\RecipientAllowance;
 use App\Models\RecipientStipend;
 use App\Models\RecipientWithheld;
-use App\Models\Scholars;
+use App\Models\Scholar;
 use App\Models\ScholarTerm;
 use App\Support\ScholarStatuses;
 use App\Support\SystemPermissions;
@@ -48,7 +48,7 @@ class HistoricalImport
         }
 
         $spasNumbers = $rows->pluck('spas_no')->filter()->unique()->values();
-        $scholars = Scholars::with([
+        $scholars = Scholar::with([
             'profile:scholar_id,fname,mname,lname,suffix',
             'program:id,name',
             'schoolInfo' => fn ($query) => $query
@@ -86,7 +86,7 @@ class HistoricalImport
                 }
             }
 
-            $duplicate = BatchRecipients::where('scholar_id', $scholar->id)
+            $duplicate = BatchRecipient::where('scholar_id', $scholar->id)
                 ->whereHas('batch', function ($query) use ($row) {
                     $query->where('source', 'imported')
                         ->where('is_historical', true)
@@ -222,7 +222,7 @@ class HistoricalImport
             $term = $firstRow['term'];
             $academicYear = $firstRow['academic_year'];
 
-            $batch = Batches::create([
+            $batch = PayrollBatch::create([
                 'name' => $this->names->batchName($region, $term, $academicYear, 'HIST'),
                 'region' => $region,
                 'academic_term' => $term,
@@ -250,7 +250,7 @@ class HistoricalImport
                 $totalStipend = collect(range(1, 5))
                     ->sum(fn ($month) => (float) $row["month_{$month}"]);
 
-                $recipient = BatchRecipients::create([
+                $recipient = BatchRecipient::create([
                     'batch_id' => $batch->id,
                     'scholar_id' => $scholar->id,
                     'account_no' => $row['account_no'],
@@ -318,7 +318,7 @@ class HistoricalImport
         return [$createdBatches, $createdRecipients];
     }
 
-    private function termRecordForRow(Scholars $scholar, array $row): ?ScholarTerm
+    private function termRecordForRow(Scholar $scholar, array $row): ?ScholarTerm
     {
         $termId = $this->parser->termIdFromName($row['term'] ?? null);
 
@@ -343,7 +343,7 @@ class HistoricalImport
             ->first();
     }
 
-    private function attachStandingToAcademicHistory(Scholars $scholar, array $row, ?string $actorName): void
+    private function attachStandingToAcademicHistory(Scholar $scholar, array $row, ?string $actorName): void
     {
         $termRecord = $this->termRecordForRow($scholar, $row);
         $process = $termRecord ? $this->scholarProcessForTerm($termRecord->id) : null;

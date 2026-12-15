@@ -2,16 +2,16 @@
 
 namespace App\Services\Scholar\Management;
 
-use App\Models\ListPrograms;
-use App\Models\ListReferences;
-use App\Models\ListStatuses;
-use App\Models\Scholars;
+use App\Models\Program;
+use App\Models\Reference;
+use App\Models\Status;
+use App\Models\Scholar;
 use App\Models\ScholarTerm;
-use App\Models\SchoolCampusCourseCurriculums;
-use App\Models\SchoolCampusCourseCurriculumSubjects;
-use App\Models\SchoolCampusCourses;
-use App\Models\SchoolCampuses;
-use App\Models\SchoolCampusGrades;
+use App\Models\Curriculum;
+use App\Models\CurriculumSubject;
+use App\Models\CampusCourse;
+use App\Models\Campus;
+use App\Models\CampusGrade;
 use App\Services\Academic\ScholarPeriods;
 use App\Support\SystemPermissions;
 use Illuminate\Http\Request;
@@ -76,7 +76,7 @@ class ScholarOptions
             ])
             ->values();
 
-        $monitoringTermOptions = ListReferences::where('is_active', true)
+        $monitoringTermOptions = Reference::where('is_active', true)
             ->where('is_delete', false)
             ->where('type', 'Term')
             ->orderBy('id')
@@ -115,7 +115,7 @@ class ScholarOptions
         ];
     }
 
-    private function detailOptions(Request $request, SystemPermissions $permissions, $user, ?Scholars $selectedScholar, $academicStatusOptions): array
+    private function detailOptions(Request $request, SystemPermissions $permissions, $user, ?Scholar $selectedScholar, $academicStatusOptions): array
     {
         if (! $selectedScholar) {
             return [
@@ -156,7 +156,7 @@ class ScholarOptions
 
     private function academicStatusOptions()
     {
-        return ListStatuses::with('color:id,background_color,text_color')
+        return Status::with('color:id,background_color,text_color')
             ->where('type', 'scholar')
             ->where('is_active', true)
             ->where('is_delete', false)
@@ -174,7 +174,7 @@ class ScholarOptions
 
     private function standingOptions()
     {
-        return ListStatuses::where('type', 'standing')
+        return Status::where('type', 'standing')
             ->where('is_active', true)
             ->where('is_delete', false)
             ->orderBy('id')
@@ -188,7 +188,7 @@ class ScholarOptions
 
     private function programOptions()
     {
-        return ListPrograms::where('is_active', true)
+        return Program::where('is_active', true)
             ->whereIn('name', ['RA 7687', 'RA 10612', 'MERIT'])
             ->where('is_delete', false)
             ->get()->map(fn ($q) => [
@@ -199,7 +199,7 @@ class ScholarOptions
 
     private function subProgramOptions()
     {
-        return ListReferences::where('is_active', true)
+        return Reference::where('is_active', true)
             ->where('classification', 'Type')
             ->where('is_delete', false)
             ->get()->map(fn ($q) => [
@@ -210,7 +210,7 @@ class ScholarOptions
 
     private function yearOptions()
     {
-        return ListReferences::where('is_active', true)
+        return Reference::where('is_active', true)
             ->where('classification', 'Level')
             ->where('is_delete', false)
             ->get()->map(fn ($q) => [
@@ -220,9 +220,9 @@ class ScholarOptions
             ]);
     }
 
-    private function termOptions(Scholars $scholar)
+    private function termOptions(Scholar $scholar)
     {
-        return ListReferences::where('is_active', true)
+        return Reference::where('is_active', true)
             ->where('type', 'Term')
             ->where('classification', $scholar->schoolInfo->first()->campus?->term?->name)
             ->where('is_delete', false)
@@ -232,11 +232,11 @@ class ScholarOptions
             ]);
     }
 
-    private function subjectOptions(Scholars $scholar)
+    private function subjectOptions(Scholar $scholar)
     {
         $schoolInfo = $scholar->schoolInfo->first();
 
-        return SchoolCampusCourseCurriculumSubjects::where('is_active', true)
+        return CurriculumSubject::where('is_active', true)
             ->where('is_delete', false)
             ->whereRaw('LOWER(subject_class) = ?', ['academic'])
             ->whereRaw("LOWER(COALESCE(name, '')) NOT LIKE ?", ['%prerequisite%'])
@@ -263,9 +263,9 @@ class ScholarOptions
             ]);
     }
 
-    private function gradeOptions(Scholars $scholar)
+    private function gradeOptions(Scholar $scholar)
     {
-        return SchoolCampusGrades::where('is_active', true)
+        return CampusGrade::where('is_active', true)
             ->where('is_delete', false)
             ->where('campus_id', $scholar->schoolInfo->first()?->campus_id)
             ->get()->map(fn ($q) => [
@@ -283,7 +283,7 @@ class ScholarOptions
 
     private function schoolOptions(SystemPermissions $permissions, $user)
     {
-        return SchoolCampuses::where([
+        return Campus::where([
             'is_delete' => false,
             'is_active' => true,
         ])
@@ -300,7 +300,7 @@ class ScholarOptions
 
     private function schoolFilter(SystemPermissions $permissions, $user)
     {
-        return SchoolCampuses::select('id', 'generated_name')
+        return Campus::select('id', 'generated_name')
             ->where('is_active', true)
             ->where('is_delete', false)
             ->whereHas('scholarCampus')
@@ -320,7 +320,7 @@ class ScholarOptions
 
     private function programFilter(SystemPermissions $permissions, $user)
     {
-        $programIds = Scholars::query()
+        $programIds = Scholar::query()
             ->when($permissions->shouldScopeToRegion($user), function ($q) use ($permissions, $user) {
                 $q->whereHas('schoolInfo.campus.address', function ($address) use ($permissions, $user) {
                     $address->where('region_code', $permissions->regionCodeFor($user));
@@ -330,7 +330,7 @@ class ScholarOptions
             ->distinct()
             ->pluck('program_id');
 
-        return ListPrograms::select('id', 'name')
+        return Program::select('id', 'name')
             ->whereIn('id', $programIds)
             ->orderBy('name')
             ->get()
@@ -339,7 +339,7 @@ class ScholarOptions
 
     private function scholarTypeFilter(SystemPermissions $permissions, $user)
     {
-        $typeIds = Scholars::query()
+        $typeIds = Scholar::query()
             ->when($permissions->shouldScopeToRegion($user), function ($q) use ($permissions, $user) {
                 $q->whereHas('schoolInfo.campus.address', function ($address) use ($permissions, $user) {
                     $address->where('region_code', $permissions->regionCodeFor($user));
@@ -349,7 +349,7 @@ class ScholarOptions
             ->distinct()
             ->pluck('type_id');
 
-        return ListReferences::select('id', 'name')
+        return Reference::select('id', 'name')
             ->whereIn('id', $typeIds)
             ->orderBy('name')
             ->get()
@@ -358,7 +358,7 @@ class ScholarOptions
 
     private function courseOptions(Request $request, string $campusInput)
     {
-        return SchoolCampusCourses::with(['course', 'campus'])->where([
+        return CampusCourse::with(['course', 'campus'])->where([
             'is_delete' => false,
             'is_active' => true,
         ])
@@ -376,11 +376,11 @@ class ScholarOptions
             ]);
     }
 
-    private function curriculumOptions(Request $request, Scholars $scholar)
+    private function curriculumOptions(Request $request, Scholar $scholar)
     {
         $courseId = $request->input('course') ?? $scholar->schoolInfo->first()?->campus_course_id;
 
-        return SchoolCampusCourseCurriculums::where([
+        return Curriculum::where([
             'is_delete' => false,
             'is_active' => true,
         ])
@@ -393,10 +393,10 @@ class ScholarOptions
             ]);
     }
 
-    private function generateSubjects(Request $request, Scholars $scholar)
+    private function generateSubjects(Request $request, Scholar $scholar)
     {
         return Inertia::optional(
-            fn () => SchoolCampusCourseCurriculumSubjects::where('is_active', true)
+            fn () => CurriculumSubject::where('is_active', true)
                 ->where('is_delete', false)
                 ->whereHas('curriculum', function ($q) use ($scholar) {
                     $q->where('is_active', true)
@@ -424,13 +424,13 @@ class ScholarOptions
         );
     }
 
-    private function selectedScholar(Request $request): ?Scholars
+    private function selectedScholar(Request $request): ?Scholar
     {
         if (! $request->input('id')) {
             return null;
         }
 
-        return Scholars::with([
+        return Scholar::with([
             'schoolInfo' => fn ($q) => $q
                 ->select('id', 'scholar_id', 'campus_id', 'campus_course_id')
                 ->with('campus:id,term_id')
@@ -445,7 +445,7 @@ class ScholarOptions
             return null;
         }
 
-        return SchoolCampuses::notDeleted()->select('id', 'generated_name')
+        return Campus::notDeleted()->select('id', 'generated_name')
             ->whereIn('generated_name', $request->input('schools'))
             ->get()
             ->map(fn ($school) => [

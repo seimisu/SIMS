@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\OtpRequest;
 use App\Mail\OtpRequestMail;
-use App\Models\OtpRequests;
+use App\Models\OtpRequest as OtpRecord;
 use App\Models\User;
 use App\Support\IdempotencyGuard;
 use Illuminate\Http\Request;
@@ -22,10 +22,10 @@ class OtpRequestController extends Controller
         $user = User::where('email', $request['email'])->with('profile')->first();
         $genToken = random_int(100000, 999999);
 
-        $otp = OtpRequests::where('user_id', $user->id)->where('status', 'new')->first();
+        $otp = OtpRecord::where('user_id', $user->id)->where('status', 'new')->first();
 
         if (!$otp) {
-            OtpRequests::create([
+            OtpRecord::create([
                 'generated_token' => $genToken,
                 'user_id' => $user->id,
                 'attempts' => 1,
@@ -67,7 +67,7 @@ class OtpRequestController extends Controller
 
         $user = User::firstWhere('email', $request['email']);
 
-        OtpRequests::where('user_id', $user->id)->update([
+        OtpRecord::where('user_id', $user->id)->update([
             'status' => 'done'
         ]);
 

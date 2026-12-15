@@ -6,23 +6,23 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\ScholarRequest;
 use App\Imports\CheckScholarImport;
 use App\Imports\ScholarImport;
-use App\Models\ActivityLogs;
-use App\Models\ListPrograms;
-use App\Models\ListReferences;
-use App\Models\ListStatuses;
-use App\Models\LocationBarangays;
-use App\Models\LocationCity;
-use App\Models\LocationProvinces;
-use App\Models\LocationRegions;
-use App\Models\ScholarProfiles;
-use App\Models\Scholars;
-use App\Models\ScholarSchoolGrades;
+use App\Models\ActivityLog;
+use App\Models\Program;
+use App\Models\Reference;
+use App\Models\Status;
+use App\Models\Barangay;
+use App\Models\City;
+use App\Models\Province;
+use App\Models\Region;
+use App\Models\ScholarProfile;
+use App\Models\Scholar;
+use App\Models\ScholarGrade;
 use App\Models\ScholarTerm;
-use App\Models\ScholarUploadedFiles;
+use App\Models\ScholarUploadFile;
 use App\Models\ScholarUploadTemp;
-use App\Models\SchoolCampusCourseCurriculums;
-use App\Models\SchoolCampusCourses;
-use App\Models\SchoolCampuses;
+use App\Models\Curriculum;
+use App\Models\CampusCourse;
+use App\Models\Campus;
 use App\Models\User;
 use App\Notifications\ScholarFilesUploaded;
 use App\Notifications\ScholarFilesReviewed;
@@ -60,7 +60,7 @@ class ScholarReviewController extends Controller
         $selectedFileId = $request->input('id') ? (Hashids::decode($request->input('id'))[0] ?? 0) : 0;
 
         return Inertia::render('Web/reviewPage', [
-            'files' => ScholarUploadedFiles::whereNot('status', 'reject')->withCount([
+            'files' => ScholarUploadFile::whereNot('status', 'reject')->withCount([
                 'temp',
                 'temp as active_temp_count' => fn ($q) => $q->where('row_status', 'valid'),
             ])->orderBy('id', 'desc')->paginate(10),
@@ -124,7 +124,7 @@ class ScholarReviewController extends Controller
                         'publish_by' => $scholar->publish_by,
                     ];
                 }) : [],
-            'validationStatus' => $request->input('id') ? ScholarUploadedFiles::whereNot('status', 'reject')->withCount([
+            'validationStatus' => $request->input('id') ? ScholarUploadFile::whereNot('status', 'reject')->withCount([
                 'temp',
                 'temp as active_temp_count' => fn ($q) => $q->where('row_status', 'valid'),
             ])->where('id', $selectedFileId)->get()
@@ -201,7 +201,7 @@ class ScholarReviewController extends Controller
             $file = $data['files'][0];
             $fileHash = UploadedFileHash::uploadedFile($file);
 
-            if (ScholarUploadedFiles::where('file_hash', $fileHash)->whereNot('status', 'reject')->exists()) {
+            if (ScholarUploadFile::where('file_hash', $fileHash)->whereNot('status', 'reject')->exists()) {
                 DB::rollBack();
 
                 return redirect()->back()->with('flash', [
@@ -228,7 +228,7 @@ class ScholarReviewController extends Controller
                 'regions' => [],
             ];
 
-            $uploadedfile = ScholarUploadedFiles::create([
+            $uploadedfile = ScholarUploadFile::create([
                 'filename' => $filename,
                 'filepath' => $path,
                 'region_office' => Auth::user()->profile->agency_array['name'],
@@ -443,7 +443,7 @@ class ScholarReviewController extends Controller
 
         DB::beginTransaction();
         try {
-            $file = ScholarUploadedFiles::where('id', Hashids::decode($id)[0] ?? 0)->first();
+            $file = ScholarUploadFile::where('id', Hashids::decode($id)[0] ?? 0)->first();
 
             $file->update([
                 'validated_by' => Auth::user()->profile->fullname,
@@ -547,7 +547,7 @@ class ScholarReviewController extends Controller
                 if (! $access['editable']) {
                     throw ValidationException::withMessages(['scholarship_status' => $access['reason']]);
                 }
-                $validStanding = ListStatuses::where('type', 'standing')->where('is_active', true)
+                $validStanding = Status::where('type', 'standing')->where('is_active', true)
                     ->where('is_delete', false)->whereRaw('UPPER(name) = ?', [$normalizedStatus])->exists();
                 if (! $validStanding) {
                     throw ValidationException::withMessages(['scholarship_status' => 'Select a valid scholarship status.']);
@@ -593,7 +593,7 @@ class ScholarReviewController extends Controller
             }
 
             if (! empty($data['deleted_subjects'])) {
-                ScholarSchoolGrades::where('term_record_id', $termRecordId)
+                ScholarGrade::where('term_record_id', $termRecordId)
                     ->whereIn('id', $data['deleted_subjects'])
                     ->update(['is_deleted' => true]);
             }
@@ -609,7 +609,7 @@ class ScholarReviewController extends Controller
                 $gradeId = $matchedGrade?->id;
 
                 if (! empty($value['id'])) {
-                    ScholarSchoolGrades::where('term_record_id', $termRecordId)
+                    ScholarGrade::where('term_record_id', $termRecordId)
                         ->whereKey($value['id'])
                         ->update([
                             'subject_id' => $value['subject']['id'],
@@ -624,7 +624,7 @@ class ScholarReviewController extends Controller
                     continue;
                 }
 
-                ScholarSchoolGrades::updateOrCreate(
+                ScholarGrade::updateOrCreate(
                     [
                         'term_record_id' => $termRecordId,
                         'subject_id' => $value['subject']['id'],
@@ -644,7 +644,7 @@ class ScholarReviewController extends Controller
             $electiveLimit = $schoolInfo?->curriculum?->elective_limit;
 
             if ($schoolInfo && $electiveLimit !== null) {
-                $selectedElectives = ScholarSchoolGrades::query()
+                $selectedElectives = ScholarGrade::query()
                     ->join('scholar_term_records', 'scholar_term_records.id', '=', 'scholar_school_grades.term_record_id')
                     ->join('school_campus_course_curriculum_subjects as curriculum_subjects', 'curriculum_subjects.id', '=', 'scholar_school_grades.subject_id')
                     ->where('scholar_term_records.scholar_school_id', $schoolInfo->id)
@@ -661,7 +661,7 @@ class ScholarReviewController extends Controller
             }
 
             if ($statusChanged && $normalizedStatus === 'TERMINATED') {
-                Scholars::whereKey($termRecord->scholar_id)->update([
+                Scholar::whereKey($termRecord->scholar_id)->update([
                     ...ScholarStatuses::attributes('terminated'),
                     'updated_at' => now(),
                 ]);
@@ -688,7 +688,7 @@ class ScholarReviewController extends Controller
             );
 
             if (! empty($academicLogChanges['changes'])) {
-                ActivityLogs::create([
+                ActivityLog::create([
                     'previous_data' => $academicLogChanges['previous'],
                     'changes_data' => $academicLogChanges['changes'],
                     'request_type' => 'academic',
@@ -758,7 +758,7 @@ class ScholarReviewController extends Controller
         ];
     }
 
-    private function academicRecordSubjectLogLabel(ScholarSchoolGrades $subject): string
+    private function academicRecordSubjectLogLabel(ScholarGrade $subject): string
     {
         $code = $subject->subject?->subject_code ?? 'No Code';
         $name = $subject->subject?->name ?? 'No Subject';
@@ -864,7 +864,7 @@ class ScholarReviewController extends Controller
                 abort(403, 'Unauthorized');
             }
 
-            $grade = ScholarSchoolGrades::with('termRecord.schoolInfo.campus.address')->findOrFail($id);
+            $grade = ScholarGrade::with('termRecord.schoolInfo.campus.address')->findOrFail($id);
 
             if ($permissions->isSchoolCoordinator(Auth::user())) {
                 abort_unless((int) $grade->termRecord?->schoolInfo?->campus_id === (int) Auth::user()->school_id, 403);
@@ -897,7 +897,7 @@ class ScholarReviewController extends Controller
     {
         $id = Hashids::decode($id)[0] ?? 0;
 
-        $check = ScholarUploadedFiles::where('id', $id)
+        $check = ScholarUploadFile::where('id', $id)
             ->withCount([
                 'temp',
                 'temp as active_temp_count' => fn ($q) => $q->where('row_status', 'valid'),
@@ -974,15 +974,15 @@ class ScholarReviewController extends Controller
 
                 $status = $this->scholarStatus($data['status'] ?? null);
 
-                $scholars = Scholars::create([
+                $scholars = Scholar::create([
                     'spas_no' => trim($data['spas_no']) ?? null,
-                    'type_id' => ListReferences::whereRaw('LOWER(name) = ?', [strtolower(trim($data['scholarship_type']))])
+                    'type_id' => Reference::whereRaw('LOWER(name) = ?', [strtolower(trim($data['scholarship_type']))])
                         ->value('id') ?? null,
 
-                    'program_id' => ListPrograms::whereRaw('LOWER(name) = ?', [strtolower(trim($data['scholarship_subprogram']))])
+                    'program_id' => Program::whereRaw('LOWER(name) = ?', [strtolower(trim($data['scholarship_subprogram']))])
                         ->value('id') ?? null,
 
-                    'category_id' => ListReferences::whereRaw('LOWER(name) = ?', [strtolower(trim($data['scholarship_subprogram']))])
+                    'category_id' => Reference::whereRaw('LOWER(name) = ?', [strtolower(trim($data['scholarship_subprogram']))])
                         ->value('id') ?? null,
 
                     'status_id' => $status?->id,
@@ -1075,7 +1075,7 @@ class ScholarReviewController extends Controller
     public function destroy(string $id, string $type)
     {
         $fileId = Hashids::decode($id)[0] ?? 0;
-        $file = ScholarUploadedFiles::findOrFail($fileId);
+        $file = ScholarUploadFile::findOrFail($fileId);
 
         if (Str::lower((string) $file->status) === 'completed') {
             return redirect()->back()->with('flash', [
@@ -1184,7 +1184,7 @@ class ScholarReviewController extends Controller
             $lookupCache,
             'types',
             $data['scholarship_type'],
-            fn () => ListReferences::whereRaw('LOWER(name) = ?', [Str::lower($data['scholarship_type'])])->exists()
+            fn () => Reference::whereRaw('LOWER(name) = ?', [Str::lower($data['scholarship_type'])])->exists()
         )) {
             $errors[] = "Scholarship type '{$data['scholarship_type']}' was not found in the database.";
         }
@@ -1193,7 +1193,7 @@ class ScholarReviewController extends Controller
             $lookupCache,
             'subprograms',
             $data['scholarship_subprogram'],
-            fn () => ListPrograms::whereRaw('LOWER(name) = ?', [Str::lower($data['scholarship_subprogram'])])->exists()
+            fn () => Program::whereRaw('LOWER(name) = ?', [Str::lower($data['scholarship_subprogram'])])->exists()
         )) {
             $errors[] = "Scholarship subprogram '{$data['scholarship_subprogram']}' was not found in the database.";
         }
@@ -1271,14 +1271,14 @@ class ScholarReviewController extends Controller
             'spas_no' => $spasNumbers,
             'email' => $emails,
             'existing_spas_no' => $spasKeys
-                ? Scholars::query()
+                ? Scholar::query()
                     ->selectRaw('LOWER(spas_no) as value')
                     ->whereIn(DB::raw('LOWER(spas_no)'), $spasKeys)
                     ->pluck('value')
                     ->all()
                 : [],
             'existing_email' => $emailKeys
-                ? ScholarProfiles::query()
+                ? ScholarProfile::query()
                     ->selectRaw('LOWER(email) as value')
                     ->whereIn(DB::raw('LOWER(email)'), $emailKeys)
                     ->pluck('value')
@@ -1394,7 +1394,7 @@ class ScholarReviewController extends Controller
         }
     }
 
-    private function matchedSchool(?string $school): ?SchoolCampuses
+    private function matchedSchool(?string $school): ?Campus
     {
         $normalizedSchool = $this->normalizeImportLookupString($school);
 
@@ -1402,14 +1402,14 @@ class ScholarReviewController extends Controller
             return null;
         }
 
-        return SchoolCampuses::where('is_delete', false)
+        return Campus::where('is_delete', false)
             ->where('is_active', true)
             ->whereRaw("LOWER(regexp_replace(generated_name, '[^[:alnum:]]', '', 'g')) LIKE ?", ['%'.$normalizedSchool.'%'])
             ->orderByRaw('LENGTH(generated_name) ASC')
             ->first();
     }
 
-    private function cachedMatchedSchool(?string $school, array &$lookupCache): ?SchoolCampuses
+    private function cachedMatchedSchool(?string $school, array &$lookupCache): ?Campus
     {
         $key = $this->normalizeImportLookupString($school);
 
@@ -1424,13 +1424,13 @@ class ScholarReviewController extends Controller
         return $lookupCache['schools'][$key];
     }
 
-    private function matchedCourse(?string $course, ?string $school): ?SchoolCampusCourses
+    private function matchedCourse(?string $course, ?string $school): ?CampusCourse
     {
         if (! filled($course) || ! filled($school)) {
             return null;
         }
 
-        return SchoolCampusCourses::with(['course', 'campus'])
+        return CampusCourse::with(['course', 'campus'])
             ->where('is_delete', false)
             ->where('is_active', true)
             ->whereHas('course', fn ($q) => $q->whereRaw('LOWER(name) LIKE ?', ['%'.Str::lower(trim($course)).'%']))
@@ -1438,7 +1438,7 @@ class ScholarReviewController extends Controller
             ->first();
     }
 
-    private function cachedMatchedCourse(?string $course, ?string $school, array &$lookupCache): ?SchoolCampusCourses
+    private function cachedMatchedCourse(?string $course, ?string $school, array &$lookupCache): ?CampusCourse
     {
         $key = $this->normalizeImportLookupString($school).'|'.$this->normalizeImportLookupString($course);
 
@@ -1453,13 +1453,13 @@ class ScholarReviewController extends Controller
         return $lookupCache['courses'][$key];
     }
 
-    private function matchedCurriculum(?int $campusCourseId): ?SchoolCampusCourseCurriculums
+    private function matchedCurriculum(?int $campusCourseId): ?Curriculum
     {
         if (! $campusCourseId) {
             return null;
         }
 
-        return SchoolCampusCourseCurriculums::query()
+        return Curriculum::query()
             ->where('campus_course_id', $campusCourseId)
             ->where('is_delete', false)
             ->where('is_active', true)
@@ -1467,7 +1467,7 @@ class ScholarReviewController extends Controller
             ->first();
     }
 
-    private function cachedMatchedCurriculum(?int $campusCourseId, array &$lookupCache): ?SchoolCampusCourseCurriculums
+    private function cachedMatchedCurriculum(?int $campusCourseId, array &$lookupCache): ?Curriculum
     {
         if (! $campusCourseId) {
             return null;
@@ -1480,7 +1480,7 @@ class ScholarReviewController extends Controller
         return $lookupCache['curriculums'][$campusCourseId];
     }
 
-    private function curriculumDisplayName(?SchoolCampusCourseCurriculums $curriculum): ?string
+    private function curriculumDisplayName(?Curriculum $curriculum): ?string
     {
         if (! $curriculum) {
             return null;
@@ -1517,7 +1517,7 @@ class ScholarReviewController extends Controller
         return $lookupCache[$bucket][$key];
     }
 
-    private function scholarStatus(?string $statusName): ?ListStatuses
+    private function scholarStatus(?string $statusName): ?Status
     {
         if (! filled($statusName)) {
             return null;
@@ -1571,7 +1571,7 @@ class ScholarReviewController extends Controller
             ],
         ];
 
-        $provinceRecord = LocationProvinces::where('region_code', $regionRecord->code)
+        $provinceRecord = Province::where('region_code', $regionRecord->code)
             ->whereRaw('LOWER(name) = ?', [Str::lower($province)])
             ->first();
 
@@ -1588,7 +1588,7 @@ class ScholarReviewController extends Controller
             'name' => $provinceRecord->name,
         ];
 
-        $cityRecord = LocationCity::where('province_code', $provinceRecord->code)
+        $cityRecord = City::where('province_code', $provinceRecord->code)
             ->whereRaw('LOWER(name) = ?', [Str::lower($municipality)])
             ->first();
 
@@ -1605,7 +1605,7 @@ class ScholarReviewController extends Controller
             'name' => $cityRecord->name,
         ];
 
-        $barangayRecord = LocationBarangays::where('municipality_code', $cityRecord->code)
+        $barangayRecord = Barangay::where('municipality_code', $cityRecord->code)
             ->whereRaw('LOWER(name) = ?', [Str::lower($barangay)])
             ->first();
 
@@ -1667,11 +1667,11 @@ class ScholarReviewController extends Controller
         ];
     }
 
-    private function matchedRegion(string $region): ?LocationRegions
+    private function matchedRegion(string $region): ?Region
     {
         $normalizedRegion = Str::lower(trim($region));
 
-        return LocationRegions::query()
+        return Region::query()
             ->where('code', $region)
             ->orWhereRaw('LOWER(name) = ?', [$normalizedRegion])
             ->orWhereRaw('LOWER(region) = ?', [$normalizedRegion])
@@ -1688,7 +1688,7 @@ class ScholarReviewController extends Controller
             return null;
         }
 
-        $match = LocationRegions::query()
+        $match = Region::query()
             ->where(function ($query) use ($terms) {
                 foreach ($terms as $term) {
                     $query->orWhereRaw("LOWER(regexp_replace(COALESCE(region, name), '[^[:alnum:]]', '', 'g')) LIKE ?", ['%'.$term.'%'])
@@ -1708,7 +1708,7 @@ class ScholarReviewController extends Controller
             return null;
         }
 
-        return LocationProvinces::query()
+        return Province::query()
             ->where('region_code', $regionCode)
             ->where(function ($query) use ($terms) {
                 foreach ($terms as $term) {
@@ -1727,7 +1727,7 @@ class ScholarReviewController extends Controller
             return null;
         }
 
-        return LocationCity::query()
+        return City::query()
             ->where('province_code', $provinceCode)
             ->where(function ($query) use ($terms) {
                 foreach ($terms as $term) {
@@ -1746,7 +1746,7 @@ class ScholarReviewController extends Controller
             return null;
         }
 
-        return LocationBarangays::query()
+        return Barangay::query()
             ->where('municipality_code', $municipalityCode)
             ->where(function ($query) use ($terms) {
                 foreach ($terms as $term) {
@@ -1771,7 +1771,7 @@ class ScholarReviewController extends Controller
             ->all();
     }
 
-    private function syncImportBatchCounts(ScholarUploadedFiles $file): void
+    private function syncImportBatchCounts(ScholarUploadFile $file): void
     {
         $counts = $file->temp()
             ->select('row_status', DB::raw('COUNT(*) as aggregate'))

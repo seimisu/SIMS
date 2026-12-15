@@ -5,12 +5,12 @@ namespace App\Http\Controllers\Web;
 use App\Exports\PayrollExport;
 use Illuminate\Http\RedirectResponse;
 use App\Http\Controllers\Controller;
-use App\Models\BatchRecipients;
-use App\Models\Batches;
-use App\Models\ListAgencies;
-use App\Models\ListReferences;
+use App\Models\BatchRecipient;
+use App\Models\PayrollBatch;
+use App\Models\Agency;
+use App\Models\Reference;
 use App\Models\PayrollBatchRevision;
-use App\Models\Scholars;
+use App\Models\Scholar;
 use App\Models\ScholarTerm;
 use App\Services\Payroll\HistoricalImport;
 use App\Services\Payroll\ActivityLog;
@@ -136,9 +136,9 @@ class PayrollController extends Controller
     }
 
     private function logPayrollActivity(
-        Batches $batch,
+        PayrollBatch $batch,
         string $action,
-        ?BatchRecipients $recipient = null,
+        ?BatchRecipient $recipient = null,
         ?string $oldStatus = null,
         ?string $newStatus = null,
         ?string $remarks = null,
@@ -152,22 +152,22 @@ class PayrollController extends Controller
         return Auth::user()?->profile?->fullname;
     }
 
-    private function latestSubmittedRevision(Batches $batch): ?PayrollBatchRevision
+    private function latestSubmittedRevision(PayrollBatch $batch): ?PayrollBatchRevision
     {
         return $this->payrollRevisions()->latestSubmitted($batch);
     }
 
-    private function shouldShowSubmittedSnapshot(Batches $batch, string $status): bool
+    private function shouldShowSubmittedSnapshot(PayrollBatch $batch, string $status): bool
     {
         return $this->payrollRevisions()->shouldShowSubmittedSnapshot($status);
     }
 
-    private function submittedRevisionRecipients(Batches $batch, PayrollBatchRevision $revision)
+    private function submittedRevisionRecipients(PayrollBatch $batch, PayrollBatchRevision $revision)
     {
         return $this->payrollRevisions()->submittedRecipients($batch, $revision);
     }
 
-    private function visiblePayrollActivityLogs(Batches $batch)
+    private function visiblePayrollActivityLogs(PayrollBatch $batch)
     {
         return $this->payrollActivities()->visibleLogs($batch);
     }
@@ -183,7 +183,7 @@ class PayrollController extends Controller
         int|string|null $termId,
         ?string $termName,
         ?int $excludeBatchId = null
-    ): ?Batches
+    ): ?PayrollBatch
     {
         return $this->payrollBatches()->acceptingBatch($region, $academicYear, $termId, $termName, self::BATCH_SCHOLAR_LIMIT, $excludeBatchId);
     }
@@ -194,17 +194,17 @@ class PayrollController extends Controller
         int|string|null $termId,
         ?string $termName,
         string $remarks = 'Payroll batch was auto-created.'
-    ): Batches
+    ): PayrollBatch
     {
         return $this->payrollBatches()->createAutoBatch($region, $academicYear, $termId, $termName, $remarks);
     }
 
-    private function canScholarJoinPayroll(Scholars $scholar): bool
+    private function canScholarJoinPayroll(Scholar $scholar): bool
     {
         return $this->payrollEligibility()->canJoinPayroll($scholar);
     }
 
-    public function autoAttachApprovedTerm(ScholarTerm $term): ?Batches
+    public function autoAttachApprovedTerm(ScholarTerm $term): ?PayrollBatch
     {
         $term->loadMissing([
             'term:id,name',
@@ -262,7 +262,7 @@ class PayrollController extends Controller
                 'regionLocked' => $permissions->shouldScopeToRegion($user),
                 'canImportHistorical' => $permissions->can($user, 'payroll.update'),
             ],
-            'agencyOption' => fn() => ListAgencies::where('is_active', true)
+            'agencyOption' => fn() => Agency::where('is_active', true)
                 ->where('is_delete', false)
                 ->when($permissions->shouldScopeToRegion($user), function ($query) use ($user) {
                     $query->whereKey($user->profile?->agency_id);
@@ -276,7 +276,7 @@ class PayrollController extends Controller
                         'region_code' => $role->region_code,
                     ];
                 }),
-            'termOptions' => fn() => ListReferences::where('is_active', true)
+            'termOptions' => fn() => Reference::where('is_active', true)
                 ->where('is_delete', false)
                 ->whereRaw("TRIM(type) = 'Term'")
                 ->orderBy('classification')
@@ -296,7 +296,7 @@ class PayrollController extends Controller
                 'academic_year' => $batchAcademicYear,
                 'status' => $batchStatus,
             ],
-            'batches' => fn() => Batches::whereNull('deleted_at')
+            'batches' => fn() => PayrollBatch::whereNull('deleted_at')
                 ->when($permissions->shouldScopeToRegion($user), function ($query) use ($permissions, $user) {
                     $query->where('region', $permissions->agencyNameFor($user) ?? '');
                 })
@@ -433,7 +433,7 @@ class PayrollController extends Controller
             $logColumns = array_merge($logColumns, ['payroll_file_path', 'payroll_file_name']);
         }
 
-        $batch = Batches::select(
+        $batch = PayrollBatch::select(
             'id',
             'name',
             'region',
@@ -534,7 +534,7 @@ class PayrollController extends Controller
         ];
     }
 
-    private function creditSummary(Batches $batch): array
+    private function creditSummary(PayrollBatch $batch): array
     {
         $creditService = app(\App\Services\Payroll\StipendCredit::class);
 
@@ -555,7 +555,7 @@ class PayrollController extends Controller
         ];
     }
 
-    private function creditRowsForList(Batches $batch)
+    private function creditRowsForList(PayrollBatch $batch)
     {
         $status = $this->payrollStatuses()->currentBatchStatus($batch);
 
@@ -571,7 +571,7 @@ class PayrollController extends Controller
         return $this->payrollActivities()->label($action);
     }
 
-    private function requiresExportBeforeSubmit(Batches $batch): bool
+    private function requiresExportBeforeSubmit(PayrollBatch $batch): bool
     {
         if (! in_array($this->payrollStatuses()->currentBatchStatus($batch), ['draft', 'rejected_payroll'], true)) {
             return false;
@@ -597,7 +597,7 @@ class PayrollController extends Controller
     private function payrollRecipients(string $hashId)
     {
         $batchId = Hashids::decode($hashId)[0] ?? 0;
-        $batch = Batches::find($batchId);
+        $batch = PayrollBatch::find($batchId);
 
         if (! $batch) {
             return collect();
@@ -625,7 +625,7 @@ class PayrollController extends Controller
         return $this->livePayrollRecipients($batch);
     }
 
-    private function livePayrollRecipients(Batches $batch)
+    private function livePayrollRecipients(PayrollBatch $batch)
     {
         return $this->payrollRecipientsService()->liveRows($batch);
     }
@@ -633,7 +633,7 @@ class PayrollController extends Controller
     private function payrollExportPayload(string $id): array
     {
         $batchId = Hashids::decode($id)[0] ?? 0;
-        $batch = Batches::with([
+        $batch = PayrollBatch::with([
             'logs' => fn($q) => $q
                 ->select('id', 'batch_id', 'status', 'remarks', 'action_by', 'created_at')
                 ->orderBy('created_at', 'desc'),
@@ -770,7 +770,7 @@ class PayrollController extends Controller
         [$file, $rows, $scholars] = $this->historicalPayrollImports()->validateImport($request);
         $fileHash = UploadedFileHash::uploadedFile($file);
 
-        if (Batches::where('is_historical', true)->where('import_file_hash', $fileHash)->exists()) {
+        if (PayrollBatch::where('is_historical', true)->where('import_file_hash', $fileHash)->exists()) {
             return redirect()->back()->with('flash', [
                 'status' => 'info',
                 'title' => 'Historical Payroll Already Imported',
@@ -839,7 +839,7 @@ class PayrollController extends Controller
             'payroll_file' => ['required_if:status,submitted_payroll', 'nullable', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:10240'],
         ]);
 
-        $batch = Batches::findOrFail($batchId);
+        $batch = PayrollBatch::findOrFail($batchId);
         $latestStatus = $this->payrollStatuses()->currentBatchStatus($batch);
         $permissions = $this->permissions();
         $isAllowed = match ($data['status']) {
@@ -877,7 +877,7 @@ class PayrollController extends Controller
 
         if (
             in_array($data['status'], ['verified_payroll', 'approved_payroll'], true)
-            && BatchRecipients::where('batch_id', $batch->id)
+            && BatchRecipient::where('batch_id', $batch->id)
                 ->where(function ($query) {
                     $query->where('is_for_removal_from_payroll', true)
                         ->orWhere('status', 'for_removal_from_payroll');
@@ -892,7 +892,7 @@ class PayrollController extends Controller
         }
 
         $transitionResult = DB::transaction(function () use ($batchId, $data, $request) {
-            $lockedBatch = Batches::whereKey($batchId)->lockForUpdate()->firstOrFail();
+            $lockedBatch = PayrollBatch::whereKey($batchId)->lockForUpdate()->firstOrFail();
             $lockedStatus = $this->payrollStatuses()->currentBatchStatus($lockedBatch);
 
             if ($lockedStatus === $data['status']) {
@@ -969,12 +969,12 @@ class PayrollController extends Controller
         ]);
     }
 
-    private function sendPayrollBellNotification(Batches $batch, string $status): void
+    private function sendPayrollBellNotification(PayrollBatch $batch, string $status): void
     {
         $this->payrollNotifications()->sendStatusChange($batch, $status);
     }
 
-    private function attachScholarsToBatch(Batches $batch, iterable $scholarIds, array $ignoredDuplicateBatchIds = []): array
+    private function attachScholarsToBatch(PayrollBatch $batch, iterable $scholarIds, array $ignoredDuplicateBatchIds = []): array
     {
         return $this->payrollRecipientAttachments()->attachScholarsToBatch(
             $batch,
@@ -987,7 +987,7 @@ class PayrollController extends Controller
     public function savePayroll(Request $request, string $id): RedirectResponse
     {
         $batchId = Hashids::decode($id)[0] ?? 0;
-        $batch = Batches::findOrFail($batchId);
+        $batch = PayrollBatch::findOrFail($batchId);
         $latestStatus = $this->payrollStatuses()->currentBatchStatus($batch);
 
         if (! $this->permissions()->canEditPayroll(Auth::user(), $batch, $latestStatus)) {
@@ -1052,7 +1052,7 @@ class PayrollController extends Controller
         ]);
 
         try {
-            $recipient = BatchRecipients::with('batch.logs')->findOrFail($recipientId);
+            $recipient = BatchRecipient::with('batch.logs')->findOrFail($recipientId);
             $batch = $recipient->batch;
             $latestStatus = $this->payrollStatuses()->currentBatchStatus($batch);
 
@@ -1100,7 +1100,7 @@ class PayrollController extends Controller
         $recipientId = Hashids::decode($id)[0] ?? 0;
 
         try {
-            $recipient = BatchRecipients::with('batch.logs')->findOrFail($recipientId);
+            $recipient = BatchRecipient::with('batch.logs')->findOrFail($recipientId);
             $batch = $recipient->batch;
             $latestStatus = $this->payrollStatuses()->currentBatchStatus($batch);
 
@@ -1148,7 +1148,7 @@ class PayrollController extends Controller
             $batchId = Hashids::decode($id)[0] ?? 0;
 
             try {
-                $batch = Batches::with('recipients.stipends', 'recipients.withhelds', 'recipients.allowances')->findOrFail($batchId);
+                $batch = PayrollBatch::with('recipients.stipends', 'recipients.withhelds', 'recipients.allowances')->findOrFail($batchId);
                 $latestStatus = $this->payrollStatuses()->currentBatchStatus($batch);
 
                 if (! $this->permissions()->payrollBatchPermissions(Auth::user(), $batch, $latestStatus)['canDelete']) {
@@ -1188,7 +1188,7 @@ class PayrollController extends Controller
         $recipientId = Hashids::decode($id)[0] ?? 0;
 
         try {
-            $recipient = BatchRecipients::findOrFail($recipientId);
+            $recipient = BatchRecipient::findOrFail($recipientId);
 
             if (! $recipient->batch || ! $this->permissions()->isAdministrator(Auth::user())) {
                 return redirect()->back()->with('flash', [

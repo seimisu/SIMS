@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\SchoolCampusSemesterRequest;
-use App\Models\SchoolCampuses;
-use App\Models\SchoolCampusSemesters;
+use App\Models\Campus;
+use App\Models\CampusSemester;
 use App\Services\Academic\CampusPeriods;
 use App\Support\SystemPermissions;
 use Illuminate\Http\Request;
@@ -21,7 +21,7 @@ class SchoolCampusSemesterController extends Controller
         SystemPermissions $permissions
     ) {
         $data = $request->validated();
-        $campus = SchoolCampuses::notDeleted()->with('address')->findOrFail($data['campusId']);
+        $campus = Campus::notDeleted()->with('address')->findOrFail($data['campusId']);
         $this->authorizeCampus($campus, $permissions);
         $periods->create($campus, $data, Auth::id());
 
@@ -40,7 +40,7 @@ class SchoolCampusSemesterController extends Controller
         SystemPermissions $permissions
     ) {
         abort_unless(in_array($type, ['status', 'deadline', 'edit'], true), 404);
-        $period = SchoolCampusSemesters::whereHas('campus', fn ($campus) => $campus->notDeleted())->with('campus.address')->findOrFail($id);
+        $period = CampusSemester::whereHas('campus', fn ($campus) => $campus->notDeleted())->with('campus.address')->findOrFail($id);
         $this->authorizeCampus($period->campus, $permissions);
         if ($type === 'edit') {
             $data = $request->validate([
@@ -81,7 +81,7 @@ class SchoolCampusSemesterController extends Controller
         ]);
     }
 
-    private function authorizeCampus(SchoolCampuses $campus, SystemPermissions $permissions): void
+    private function authorizeCampus(Campus $campus, SystemPermissions $permissions): void
     {
         $user = Auth::user();
         if (! $permissions->shouldScopeToRegion($user)) {

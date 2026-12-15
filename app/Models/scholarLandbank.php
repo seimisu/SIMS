@@ -4,8 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class scholarLandbank extends Model
+class ScholarLandbank extends Model
 {
+    protected $table = 'scholar_landbanks';
+
     protected $fillable = [
         'scholar_id',
         'account_number',
@@ -18,6 +20,6 @@ class scholarLandbank extends Model
 
     public function scholar()
     {
-        return $this->belongsTo(Scholars::class, 'scholar_id', 'id');
+        return $this->belongsTo(Scholar::class, 'scholar_id', 'id');
     }
 }

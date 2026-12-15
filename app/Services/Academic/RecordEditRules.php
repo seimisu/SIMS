@@ -2,9 +2,9 @@
 
 namespace App\Services\Academic;
 
-use App\Models\Batches;
+use App\Models\PayrollBatch;
 use App\Models\ScholarTerm;
-use App\Models\SchoolCampusCourseCurriculumSubjects;
+use App\Models\CurriculumSubject;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -23,7 +23,7 @@ class RecordEditRules
 
     public function matchingBatches(ScholarTerm $term): Builder
     {
-        return Batches::query()
+        return PayrollBatch::query()
             ->when(! $term->term_id || blank($term->academic_year), fn ($query) => $query->whereRaw('1 = 0'))
             ->whereNull('deleted_at')
             ->where('school_year', $term->academic_year)
@@ -62,7 +62,7 @@ class RecordEditRules
         $schoolInfo = $term->schoolInfo;
         $specializationId = $term->specialization_id ?: $schoolInfo?->specialization_id;
 
-        return SchoolCampusCourseCurriculumSubjects::query()
+        return CurriculumSubject::query()
             ->where('is_active', true)
             ->where('is_delete', false)
             ->where('semester_id', $term->term_id)

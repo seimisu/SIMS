@@ -34,42 +34,42 @@ class ScholarTerm extends Model
 
     public function term()
     {
-        return $this->belongsTo(ListReferences::class, 'term_id');
+        return $this->belongsTo(Reference::class, 'term_id');
     }
 
     public function scholar()
     {
-        return $this->belongsTo(Scholars::class, 'scholar_id');
+        return $this->belongsTo(Scholar::class, 'scholar_id');
     }
 
     public function termType()
     {
-        return $this->belongsTo(ListReferences::class, 'term_type_id');
+        return $this->belongsTo(Reference::class, 'term_type_id');
     }
 
     public function schoolInfo()
     {
-        return $this->belongsTo(ScholarSchoolInfos::class, 'scholar_school_id');
+        return $this->belongsTo(ScholarSchoolInfo::class, 'scholar_school_id');
     }
 
     public function campusSemester()
     {
-        return $this->belongsTo(SchoolCampusSemesters::class, 'campus_semester_id');
+        return $this->belongsTo(CampusSemester::class, 'campus_semester_id');
     }
 
     public function specialization()
     {
-        return $this->belongsTo(SchoolCampusCourseSpecialization::class, 'specialization_id');
+        return $this->belongsTo(CourseSpecialization::class, 'specialization_id');
     }
 
     public function level()
     {
-        return $this->belongsTo(ListReferences::class, 'level_id');
+        return $this->belongsTo(Reference::class, 'level_id');
     }
 
     public function subjects()
     {
-        return $this->hasMany(ScholarSchoolGrades::class, 'term_record_id')
+        return $this->hasMany(ScholarGrade::class, 'term_record_id')
             ->where('is_deleted', false);
     }
 

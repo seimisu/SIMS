@@ -2,7 +2,7 @@
 
 namespace App\Services\Scholar\Management;
 
-use App\Models\Scholars;
+use App\Models\Scholar;
 use App\Models\ScholarTerm;
 use App\Support\SystemPermissions;
 use Illuminate\Http\Request;
@@ -18,7 +18,7 @@ class ScholarList
         $monitoringTermId = $monitoring['termId'];
         $monitoringSubmissionStatus = $monitoring['submissionStatus'];
 
-        $scholars = Scholars::select(
+        $scholars = Scholar::select(
             'scholars.id',
             'scholars.spas_no',
             'scholars.status_id',

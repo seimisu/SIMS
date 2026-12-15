@@ -3,7 +3,7 @@
 namespace App\Services\Academic;
 
 use App\Models\ScholarTerm;
-use App\Models\SchoolCampusCourseCurriculumSubjects;
+use App\Models\CurriculumSubject;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -268,7 +268,7 @@ class AcademicStanding
             return null;
         }
 
-        $units = SchoolCampusCourseCurriculumSubjects::query()
+        $units = CurriculumSubject::query()
             ->where('curriculum_id', $curriculumId)
             ->where('semester_id', $term->term_id)
             ->where('year', (string) $dominantYear)

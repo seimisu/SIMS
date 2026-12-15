@@ -2,19 +2,19 @@
 
 namespace App\Services\Academic;
 
-use App\Models\SchoolCampuses;
-use App\Models\SchoolCampusSemesters;
+use App\Models\Campus;
+use App\Models\CampusSemester;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class CampusPeriods
 {
-    public function create(SchoolCampuses $campus, array $data, int $userId): SchoolCampusSemesters
+    public function create(Campus $campus, array $data, int $userId): CampusSemester
     {
         return DB::transaction(function () use ($campus, $data, $userId) {
-            $status = $data['status'] ?? SchoolCampusSemesters::STATUS_DRAFT;
+            $status = $data['status'] ?? CampusSemester::STATUS_DRAFT;
 
-            if ($status === SchoolCampusSemesters::STATUS_OPEN) {
+            if ($status === CampusSemester::STATUS_OPEN) {
                 $this->closeCurrentPeriod($campus, $userId);
             }
 
@@ -23,8 +23,8 @@ class CampusPeriods
                 'school_year' => $data['schoolYear'],
                 'submission_date' => $data['submissionDate'],
                 'status' => $status,
-                'opened_at' => $status === SchoolCampusSemesters::STATUS_OPEN ? now() : null,
-                'opened_by' => $status === SchoolCampusSemesters::STATUS_OPEN ? $userId : null,
+                'opened_at' => $status === CampusSemester::STATUS_OPEN ? now() : null,
+                'opened_by' => $status === CampusSemester::STATUS_OPEN ? $userId : null,
                 'is_active' => true,
                 'is_delete' => false,
             ]);
@@ -32,19 +32,19 @@ class CampusPeriods
     }
 
     public function changeStatus(
-        SchoolCampusSemesters $period,
+        CampusSemester $period,
         string $status,
         int $userId
-    ): SchoolCampusSemesters {
-        if (! in_array($status, [SchoolCampusSemesters::STATUS_OPEN, SchoolCampusSemesters::STATUS_CLOSED], true)) {
+    ): CampusSemester {
+        if (! in_array($status, [CampusSemester::STATUS_OPEN, CampusSemester::STATUS_CLOSED], true)) {
             throw ValidationException::withMessages(['status' => 'The academic period status is invalid.']);
         }
 
         return DB::transaction(function () use ($period, $status, $userId) {
-            if ($status === SchoolCampusSemesters::STATUS_OPEN) {
+            if ($status === CampusSemester::STATUS_OPEN) {
                 $this->closeCurrentPeriod($period->campus, $userId, $period->id);
                 $period->update([
-                    'status' => SchoolCampusSemesters::STATUS_OPEN,
+                    'status' => CampusSemester::STATUS_OPEN,
                     'opened_at' => now(),
                     'opened_by' => $userId,
                     'closed_at' => null,
@@ -53,7 +53,7 @@ class CampusPeriods
                 ]);
             } else {
                 $period->update([
-                    'status' => SchoolCampusSemesters::STATUS_CLOSED,
+                    'status' => CampusSemester::STATUS_CLOSED,
                     'closed_at' => now(),
                     'closed_by' => $userId,
                 ]);
@@ -63,13 +63,13 @@ class CampusPeriods
         });
     }
 
-    private function closeCurrentPeriod(SchoolCampuses $campus, int $userId, ?int $exceptId = null): void
+    private function closeCurrentPeriod(Campus $campus, int $userId, ?int $exceptId = null): void
     {
         $campus->semesters()
             ->open()
             ->when($exceptId, fn ($query) => $query->whereKeyNot($exceptId))
             ->update([
-                'status' => SchoolCampusSemesters::STATUS_CLOSED,
+                'status' => CampusSemester::STATUS_CLOSED,
                 'closed_at' => now(),
                 'closed_by' => $userId,
             ]);

@@ -4,8 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class requestHistory extends Model
+class RequestHistory extends Model
 {
+    protected $table = 'request_histories';
+
     public $timestamps = false;
 
     protected $fillable = [
@@ -25,6 +27,6 @@ class requestHistory extends Model
 
     public function scholar()
     {
-        return $this->belongsTo(Scholars::class, 'scholar_id', 'id');
+        return $this->belongsTo(Scholar::class, 'scholar_id', 'id');
     }
 }

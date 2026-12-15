@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\ProgramRequest;
-use App\Models\ListPrograms;
-use App\Models\ListReferences;
+use App\Models\Program;
+use App\Models\Reference;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -18,7 +18,7 @@ class programController extends Controller
     public function index(Request $request)
     {
         return Inertia::render('Web/programPage', [
-            'programs' => ListPrograms::with(['program', 'type'])
+            'programs' => Program::with(['program', 'type'])
                 ->when($request->input('scholarship'), function ($query) use ($request) {
                     $query->where('program_id', $request->input('scholarship'));
                 })
@@ -29,7 +29,7 @@ class programController extends Controller
                 ->where('is_delete', false)
                 ->orderBy('id', 'desc')
                 ->paginate(10),
-            'scholarshipOptions' => ListReferences::select('id', 'name')
+            'scholarshipOptions' => Reference::select('id', 'name')
                 ->where([
                     ['classification', '=', 'Scholarship'],
                     ['type', '=', 'Category'],
@@ -37,7 +37,7 @@ class programController extends Controller
                 ])->get()
                 ->makeHidden(['classification_array', 'type_array', 'color_array', 'reference_array']),
             'selectedScholarship' => $request->input('scholarship', 'all'),
-            'typeOptions' => ListReferences::select('id', 'name')
+            'typeOptions' => Reference::select('id', 'name')
                 ->where([
                     ['type', '=', 'Type'],
                     ['is_delete', '=', false],
@@ -61,7 +61,7 @@ class programController extends Controller
     {
         $data = $request->validated();
 
-        $program = ListPrograms::firstOrCreate([
+        $program = Program::firstOrCreate([
             'name' => $data['name'],
             'program_id' => $data['scholarship']['id'] ?? null,
             'type_id' => $data['type']['id'] ?? null,
@@ -101,7 +101,7 @@ class programController extends Controller
     public function update(ProgramRequest $request, string $id, string $type)
     {
         $data = $request->validated();
-        $find = ListPrograms::findOrFail($id);
+        $find = Program::findOrFail($id);
 
         if ($type == 'form') {
             $find->update([
@@ -131,7 +131,7 @@ class programController extends Controller
      */
     public function destroy(string $id)
     {
-        $find = ListPrograms::findOrFail($id);
+        $find = Program::findOrFail($id);
         $find->update([
             'is_delete' => true,
         ]);

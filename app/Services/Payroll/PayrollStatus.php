@@ -2,7 +2,7 @@
 
 namespace App\Services\Payroll;
 
-use App\Models\Batches;
+use App\Models\PayrollBatch;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -26,17 +26,17 @@ class PayrollStatus
         };
     }
 
-    public function currentBatchStatus(?Batches $batch): string
+    public function currentBatchStatus(?PayrollBatch $batch): string
     {
         return $batch?->status ?: 'draft';
     }
 
-    public function setBatchStatus(Batches $batch, string $status): void
+    public function setBatchStatus(PayrollBatch $batch, string $status): void
     {
         $batch->forceFill(['status' => $status])->save();
     }
 
-    public function scholarshipStatusesByScholar(Batches $batch, iterable $scholarIds)
+    public function scholarshipStatusesByScholar(PayrollBatch $batch, iterable $scholarIds)
     {
         $termRows = $this->scholarTermRowsQuery($batch, $scholarIds)
             ->select('id', 'scholar_id')
@@ -58,7 +58,7 @@ class PayrollStatus
             ->filter();
     }
 
-    public function updateScholarTermPayrollStatus(Batches $batch, int $scholarId, string $batchStatus): void
+    public function updateScholarTermPayrollStatus(PayrollBatch $batch, int $scholarId, string $batchStatus): void
     {
         $terms = $this->scholarTermPayrollQuery($batch, $scholarId)
             ->join('scholars', 'scholars.id', '=', 'scholar_term_records.scholar_id')
@@ -72,7 +72,7 @@ class PayrollStatus
         $this->syncScholarProcessPayrollStatus($terms, $this->processStatus($batchStatus));
     }
 
-    public function resetScholarTermToApproved(Batches $batch, int $scholarId): void
+    public function resetScholarTermToApproved(PayrollBatch $batch, int $scholarId): void
     {
         $terms = $this->scholarTermPayrollQuery($batch, $scholarId)
             ->join('scholars', 'scholars.id', '=', 'scholar_term_records.scholar_id')
@@ -86,7 +86,7 @@ class PayrollStatus
         $this->syncScholarProcessPayrollStatus($terms, 'NOT SUBMITTED');
     }
 
-    public function returnScholarTermFromPayroll(Batches $batch, int $scholarId): void
+    public function returnScholarTermFromPayroll(PayrollBatch $batch, int $scholarId): void
     {
         $terms = $this->scholarTermPayrollQuery($batch, $scholarId)
             ->join('scholars', 'scholars.id', '=', 'scholar_term_records.scholar_id')
@@ -100,7 +100,7 @@ class PayrollStatus
         $this->syncScholarProcessPayrollStatus($terms, 'RETURNED');
     }
 
-    public function syncBatchRecipientTermStatuses(Batches $batch, string $batchStatus): void
+    public function syncBatchRecipientTermStatuses(PayrollBatch $batch, string $batchStatus): void
     {
         $batch->loadMissing('recipients:id,batch_id,scholar_id,status,is_for_removal_from_payroll');
 
@@ -126,7 +126,7 @@ class PayrollStatus
         };
     }
 
-    public function syncBatchFinancialStatuses(Batches $batch, string $batchStatus): void
+    public function syncBatchFinancialStatuses(PayrollBatch $batch, string $batchStatus): void
     {
         $status = $this->itemStatus($batchStatus);
 
@@ -144,12 +144,12 @@ class PayrollStatus
         }
     }
 
-    private function scholarTermPayrollQuery(Batches $batch, int $scholarId)
+    private function scholarTermPayrollQuery(PayrollBatch $batch, int $scholarId)
     {
         return $this->scholarTermRowsQuery($batch, [$scholarId]);
     }
 
-    public function scholarTermRowsQuery(Batches $batch, iterable $scholarIds)
+    public function scholarTermRowsQuery(PayrollBatch $batch, iterable $scholarIds)
     {
         $ids = collect($scholarIds)
             ->filter()
@@ -199,7 +199,7 @@ class PayrollStatus
     }
 
     public function changeStatus(
-        Batches $batch,
+        PayrollBatch $batch,
         string $newStatus,
         string $oldStatus,
         ?string $remarks,
@@ -242,7 +242,7 @@ class PayrollStatus
         return $movedScholarCount;
     }
 
-    private function createSubmittedRevision(Batches $batch, ?string $payrollFilePath, ?string $payrollFileName, ?string $actorName): void
+    private function createSubmittedRevision(PayrollBatch $batch, ?string $payrollFilePath, ?string $payrollFileName, ?string $actorName): void
     {
         // Recipient details also use payroll statuses; resolve them only when submitting.
         $rows = app(RecipientDetails::class)->liveRows($batch)

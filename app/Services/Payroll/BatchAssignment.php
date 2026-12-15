@@ -2,7 +2,7 @@
 
 namespace App\Services\Payroll;
 
-use App\Models\Batches;
+use App\Models\PayrollBatch;
 use Illuminate\Support\Str;
 
 class BatchAssignment
@@ -19,8 +19,8 @@ class BatchAssignment
         ?string $termName,
         int $batchScholarLimit,
         ?int $excludeBatchId = null
-    ): ?Batches {
-        return Batches::query()
+    ): ?PayrollBatch {
+        return PayrollBatch::query()
             ->whereNull('deleted_at')
             ->where('school_year', $academicYear)
             ->where('region', $region)
@@ -37,7 +37,7 @@ class BatchAssignment
             ->first();
     }
 
-    public function activeRecipientCount(Batches $batch): int
+    public function activeRecipientCount(PayrollBatch $batch): int
     {
         return $batch->recipients()->count();
     }
@@ -48,9 +48,9 @@ class BatchAssignment
         int|string|null $termId,
         ?string $termName,
         string $remarks
-    ): Batches {
+    ): PayrollBatch {
         $batchNo = $this->names->nextBatchNumber($region, $academicYear, $termId, $termName);
-        $batch = Batches::create([
+        $batch = PayrollBatch::create([
             'region' => $region,
             'academic_term' => $termName,
             'term_id' => $termId,

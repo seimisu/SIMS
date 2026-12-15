@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\SchoolCampusInfoRequest;
-use App\Models\SchoolCampusInfo;
+use App\Models\CampusInfo;
 use Illuminate\Support\Facades\Auth;
 
 class SchoolCampusInfoController extends Controller
@@ -13,7 +13,7 @@ class SchoolCampusInfoController extends Controller
     {
         $data = $request->validated();
 
-        $info = SchoolCampusInfo::updateOrCreate([
+        $info = CampusInfo::updateOrCreate([
             'campus_id' => $data['campusId'],
             'is_delete' => false,
         ], [
@@ -35,7 +35,7 @@ class SchoolCampusInfoController extends Controller
     {
         $data = $request->validated();
 
-        $campusInfo = SchoolCampusInfo::whereHas('campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
+        $campusInfo = CampusInfo::whereHas('campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
 
         switch ($type) {
             case 'status':

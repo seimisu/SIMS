@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ActivationRequest;
-use App\Models\SchoolCampuses;
+use App\Models\Campus;
 use App\Models\User;
 use App\References\ListClass;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -34,7 +34,7 @@ class ActivationController extends Controller
                 'token' => $token,
                 'user' => $user,
                 'agencyOption' => $this->agencyOption,
-                'schoolOption' => SchoolCampuses::where([
+                'schoolOption' => Campus::where([
                     'is_delete' => false,
                     'is_active' => true,
                     'agency_id' => request()->input('agency'),

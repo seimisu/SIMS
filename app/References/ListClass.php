@@ -2,15 +2,15 @@
 
 namespace App\References;
 
-use App\Models\ListAgencies;
-use App\Models\ListColors;
-use App\Models\ListCourse;
-use App\Models\ListReferences;
-use App\Models\ListRole;
-use App\Models\ListRoutes;
-use App\Models\ListStatuses;
-use App\Models\SchoolCampuses;
-use App\Models\Schools;
+use App\Models\Agency;
+use App\Models\Color;
+use App\Models\Course;
+use App\Models\Reference;
+use App\Models\Role;
+use App\Models\NavigationItem;
+use App\Models\Status;
+use App\Models\Campus;
+use App\Models\School;
 use App\Support\SystemPermissions;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -20,7 +20,7 @@ class ListClass
     public function getStatuses(bool $main, $search = null)
     {
         if ($main) {
-            return ListStatuses::where('is_delete', false)->when($search, function ($query) {
+            return Status::where('is_delete', false)->when($search, function ($query) {
                 $search = strtolower(request('search'));
 
                 $query->where(function ($query) use ($search) {
@@ -29,7 +29,7 @@ class ListClass
             })->with('color')->orderBy('type')->paginate(10);
         } else {
             return
-                ListStatuses::where('is_active', true)->where('is_delete', false)->get()->map(function ($q) {
+                Status::where('is_active', true)->where('is_delete', false)->get()->map(function ($q) {
                     return [
                         'id' => $q->id,
                         'name' => $q->name,
@@ -41,7 +41,7 @@ class ListClass
     public function getColors(bool $main, $search = null)
     {
         if ($main) {
-            return ListColors::where('is_delete', false)->when($search, function ($query) {
+            return Color::where('is_delete', false)->when($search, function ($query) {
                 $search = strtolower(request('search'));
 
                 $query->where(function ($query) use ($search) {
@@ -51,7 +51,7 @@ class ListClass
             })->orderBy('id')->paginate(10);
         } else {
             return
-                ListColors::where('is_active', true)->where('is_delete', false)->get()->map(function ($q) {
+                Color::where('is_active', true)->where('is_delete', false)->get()->map(function ($q) {
                     return [
                         'id' => $q->id,
                         'name' => $q->background_color.' '.$q->text_color,
@@ -65,7 +65,7 @@ class ListClass
     public function getRoles(bool $main, $search = null)
     {
         if ($main) {
-            return ListRole::where('is_delete', false)->when($search, function ($query) {
+            return Role::where('is_delete', false)->when($search, function ($query) {
                 $search = strtolower(request('search'));
 
                 $query->where(function ($query) use ($search) {
@@ -75,7 +75,7 @@ class ListClass
             })->with(['users', 'permissions:id,name,label,group_name'])->orderBy('id')->paginate(10);
         } else {
             return
-                ListRole::where('is_active', true)->where('is_delete', false)->get()->map(function ($role) {
+                Role::where('is_active', true)->where('is_delete', false)->get()->map(function ($role) {
                     return [
                         'id' => $role->id,
                         'name' => $role->name,
@@ -87,7 +87,7 @@ class ListClass
     public function getAgencies(bool $main, $search = null)
     {
         if ($main) {
-            return ListAgencies::where('is_delete', false)->when($search, function ($query) {
+            return Agency::where('is_delete', false)->when($search, function ($query) {
                 $search = strtolower(request('search'));
                 $query->where(function ($query) use ($search) {
                     $query->whereRaw('LOWER(name) LIKE ?', ["%{$search}%"])
@@ -100,7 +100,7 @@ class ListClass
 
             if (Auth::check() && $permissions->shouldScopeToRegion(Auth::user()) && Auth::user()->is_verified) {
                 return
-                    ListAgencies::where('is_active', true)->where('is_delete', false)->where('id', Auth::user()->profile->agency_array['id'])->get()->map(function ($role) {
+                    Agency::where('is_active', true)->where('is_delete', false)->where('id', Auth::user()->profile->agency_array['id'])->get()->map(function ($role) {
                         return [
                             'id' => $role->id,
                             'name' => $role->name,
@@ -108,7 +108,7 @@ class ListClass
                     });
             } else {
                 return
-                    ListAgencies::where('is_active', true)->where('is_delete', false)->get()->map(function ($role) {
+                    Agency::where('is_active', true)->where('is_delete', false)->get()->map(function ($role) {
                         return [
                             'id' => $role->id,
                             'name' => $role->name,
@@ -124,7 +124,7 @@ class ListClass
             case 'option':
 
                 return
-                    ListReferences::where('is_active', true)->where('is_delete', false)
+                    Reference::where('is_active', true)->where('is_delete', false)
                         ->when($type, function ($query) use ($type) {
                             $query->where('type', $type);
                         })->when($classification, function ($query) use ($classification) {
@@ -141,7 +141,7 @@ class ListClass
             case 'distinct':
 
                 return
-                    ListReferences::where('is_active', true)->where('is_delete', false)
+                    Reference::where('is_active', true)->where('is_delete', false)
                         ->select($type.' as name')
                         ->distinct()
                         ->get()
@@ -153,7 +153,7 @@ class ListClass
                         });
                 break;
             default:
-                return ListReferences::where('is_delete', false)
+                return Reference::where('is_delete', false)
                     ->when($filterType !== null, function ($query) use ($filterType) {
                         $query->where('type', $filterType);
                     })
@@ -177,7 +177,7 @@ class ListClass
     {
         switch ($typemenu) {
             case 'option':
-                return ListCourse::where('is_active', true)->where('is_delete', false)->get()->map(function ($role) {
+                return Course::where('is_active', true)->where('is_delete', false)->get()->map(function ($role) {
                     return [
                         'id' => $role->id,
                         'name' => $role->name,
@@ -187,7 +187,7 @@ class ListClass
                 break;
 
             case 'suggestion':
-                return ListCourse::select('field')
+                return Course::select('field')
                     ->distinct()
                     ->get()
                     ->map(function ($q) {
@@ -198,7 +198,7 @@ class ListClass
                     });
                 break;
             default:
-                return ListCourse::where('is_delete', false)->when($search, function ($query) {
+                return Course::where('is_delete', false)->when($search, function ($query) {
                     $search = strtolower(request('search'));
                     $query->where(function ($query) use ($search) {
                         $query->whereRaw('LOWER(name) LIKE ?', ["%{$search}%"])
@@ -214,7 +214,7 @@ class ListClass
     {
         switch ($typemenu) {
             case 'option':
-                return Schools::where('is_active', true)->where('is_delete', false)->get()->map(function ($q) {
+                return School::where('is_active', true)->where('is_delete', false)->get()->map(function ($q) {
                     return [
                         'id' => $q->id,
                         'name' => $q->name,
@@ -233,7 +233,7 @@ class ListClass
                         });
                 };
 
-                return Schools::query()
+                return School::query()
                     ->where('is_delete', false)
                     ->where('is_active', true)
                     ->whereHas('campuses', $scopeCampuses)
@@ -337,7 +337,7 @@ class ListClass
     {
         switch ($typemenu) {
             case 'option':
-                return ListRoutes::where('is_delete', false)->where('is_active', true)->where('is_submenu', false)->whereNull('route')->get()->map(function ($route) {
+                return NavigationItem::where('is_delete', false)->where('is_active', true)->where('is_submenu', false)->whereNull('route')->get()->map(function ($route) {
                     return [
                         'id' => $route->id,
                         'name' => $route->label,
@@ -345,7 +345,7 @@ class ListClass
                 });
                 break;
             case 'sidebar':
-                return ListRoutes::where('is_delete', false)
+                return NavigationItem::where('is_delete', false)
                     ->where('is_submenu', false)
                     ->where('is_active', true)
                     ->whereRaw("
@@ -405,7 +405,7 @@ class ListClass
 
                 break;
             default:
-                return ListRoutes::where('is_delete', false)->where('is_submenu', false)
+                return NavigationItem::where('is_delete', false)->where('is_submenu', false)
                     ->with(['children' => function ($q) {
                         $q->where('is_delete', false);
                     }])

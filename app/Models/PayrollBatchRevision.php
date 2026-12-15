@@ -25,7 +25,7 @@ class PayrollBatchRevision extends Model
 
     public function batch()
     {
-        return $this->belongsTo(Batches::class, 'batch_id');
+        return $this->belongsTo(PayrollBatch::class, 'batch_id');
     }
 
     public function recipients()

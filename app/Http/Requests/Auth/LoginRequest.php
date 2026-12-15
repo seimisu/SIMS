@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
-use App\Models\OtpRequests;
+use App\Models\OtpRequest;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -116,7 +116,7 @@ class LoginRequest extends FormRequest
             ]);
         }
 
-        $checkExpired = OtpRequests::where('user_id', $user->id)->where('expires_at', '>', now())->where('status', 'new')->first();
+        $checkExpired = OtpRequest::where('user_id', $user->id)->where('expires_at', '>', now())->where('status', 'new')->first();
 
         if ($checkExpired) {
             $remaining = now()->diffInSeconds($checkExpired->expires_at);

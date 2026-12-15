@@ -2,8 +2,8 @@
 
 namespace App\Services\Payroll;
 
-use App\Models\Batches;
-use App\Models\BatchRecipients;
+use App\Models\PayrollBatch;
+use App\Models\BatchRecipient;
 use App\Models\PayrollBatchActivityLog;
 use App\Models\PayrollBatchRevision;
 use App\Models\PayrollBatchRevisionRecipient;
@@ -16,7 +16,7 @@ class SubmittedPayroll
 {
     public function __construct(private readonly SystemPermissions $permissions) {}
 
-    public function latestSubmitted(Batches $batch): ?PayrollBatchRevision
+    public function latestSubmitted(PayrollBatch $batch): ?PayrollBatchRevision
     {
         return PayrollBatchRevision::where('batch_id', $batch->id)
             ->orderByDesc('revision_no')
@@ -30,7 +30,7 @@ class SubmittedPayroll
             && ! $this->permissions->isAdministrator(Auth::user());
     }
 
-    public function createSubmitted(Batches $batch, array $rows, ?string $payrollFilePath, ?string $payrollFileName, ?string $actorName): void
+    public function createSubmitted(PayrollBatch $batch, array $rows, ?string $payrollFilePath, ?string $payrollFileName, ?string $actorName): void
     {
         $revisionNo = ((int) PayrollBatchRevision::where('batch_id', $batch->id)->max('revision_no')) + 1;
 
@@ -47,7 +47,7 @@ class SubmittedPayroll
 
         $this->storeRecipientRows($revision, collect($rows));
 
-        BatchRecipients::where('batch_id', $batch->id)
+        BatchRecipient::where('batch_id', $batch->id)
             ->whereNotNull('moved_from_batch_id')
             ->whereNull('moved_notice_cleared_at')
             ->update(['moved_notice_cleared_at' => now()]);
@@ -78,7 +78,7 @@ class SubmittedPayroll
         });
     }
 
-    public function ensureRecipientRows(Batches $batch, PayrollBatchRevision $revision): void
+    public function ensureRecipientRows(PayrollBatch $batch, PayrollBatchRevision $revision): void
     {
         if ($revision->recipients()->exists()) {
             return;
@@ -110,7 +110,7 @@ class SubmittedPayroll
         ]);
     }
 
-    public function markRecipientForRemovalInLatest(Batches $batch, BatchRecipients $recipient, ?string $actorName): void
+    public function markRecipientForRemovalInLatest(PayrollBatch $batch, BatchRecipient $recipient, ?string $actorName): void
     {
         $revision = $this->latestSubmitted($batch);
 
@@ -146,7 +146,7 @@ class SubmittedPayroll
         ]);
     }
 
-    public function cancelRecipientForRemovalInLatest(Batches $batch, BatchRecipients $recipient): void
+    public function cancelRecipientForRemovalInLatest(PayrollBatch $batch, BatchRecipient $recipient): void
     {
         $revision = $this->latestSubmitted($batch);
 
@@ -182,7 +182,7 @@ class SubmittedPayroll
         ]);
     }
 
-    public function submittedRecipients(Batches $batch, PayrollBatchRevision $revision)
+    public function submittedRecipients(PayrollBatch $batch, PayrollBatchRevision $revision)
     {
         $this->ensureRecipientRows($batch, $revision);
         $forRemovalDetails = $this->forRemovalDetailsByScholar($batch);
@@ -205,7 +205,7 @@ class SubmittedPayroll
             });
     }
 
-    public function forRemovalDetailsByScholar(Batches $batch)
+    public function forRemovalDetailsByScholar(PayrollBatch $batch)
     {
         return PayrollBatchActivityLog::where('batch_id', $batch->id)
             ->where('action', 'scholar_marked_for_removal')
@@ -225,7 +225,7 @@ class SubmittedPayroll
             ]);
     }
 
-    public function movedFromReturnedPayrollDetailsByScholar(Batches $batch)
+    public function movedFromReturnedPayrollDetailsByScholar(PayrollBatch $batch)
     {
         $latestSubmittedAt = PayrollBatchRevision::where('batch_id', $batch->id)
             ->max('submitted_at');

@@ -67,7 +67,7 @@ class ScholarUploadTemp extends Model
 
     public function file()
     {
-        return $this->belongsTo(ScholarUploadedFiles::class, 'file_id');
+        return $this->belongsTo(ScholarUploadFile::class, 'file_id');
     }
 
     public function getFullnameAttribute()

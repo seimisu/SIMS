@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\LocationCityRequest;
-use App\Models\LocationCity;
+use App\Models\City;
 use App\References\LocationClass;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,7 +24,7 @@ class LocationCityController extends Controller
     {
         $data = $request->validated();
 
-        $city = LocationCity::firstOrCreate([
+        $city = City::firstOrCreate([
             'code' => $data['code'],
             'is_delete' => false,
         ], [
@@ -48,7 +48,7 @@ class LocationCityController extends Controller
     {
 
         $data = $request->validated();
-        $find = LocationCity::findOrFail($id);
+        $find = City::findOrFail($id);
 
         if ($type == 'form') {
             $find->update([
@@ -78,7 +78,7 @@ class LocationCityController extends Controller
 
     function destroy(int $id)
     {
-        $find = LocationCity::findOrFail($id);
+        $find = City::findOrFail($id);
         $find->update([
             'is_delete' => true,
         ]);

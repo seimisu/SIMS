@@ -26,7 +26,7 @@ class UserProfile extends Model
 
     public function agency()
     {
-        return $this->belongsTo(ListAgencies::class, 'agency_id');
+        return $this->belongsTo(Agency::class, 'agency_id');
     }
 
     public function user()

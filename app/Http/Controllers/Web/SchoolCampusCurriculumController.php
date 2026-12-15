@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\SchoolCampusCurriculumRequest;
-use App\Models\SchoolCampusCourseCurriculums;
-use App\Models\SchoolCampusCourseCurriculumSubjects;
-use App\Models\SchoolCampusCourses;
-use App\Models\SchoolCampusCourseSpecialization;
-use App\Models\SchoolCampuses;
+use App\Models\Curriculum;
+use App\Models\CurriculumSubject;
+use App\Models\CampusCourse;
+use App\Models\CourseSpecialization;
+use App\Models\Campus;
 use App\Models\User;
 use App\Notifications\CurriculumUpdated;
 use App\Support\PostgresSequenceSynchronizer;
@@ -32,10 +32,10 @@ class SchoolCampusCurriculumController extends Controller
 
         // Validate every target before writing any curriculum records.
         foreach ($data['multi'] as $curriculum) {
-            SchoolCampusCourses::whereHas('campus', fn ($campus) => $campus->notDeleted())
+            CampusCourse::whereHas('campus', fn ($campus) => $campus->notDeleted())
                 ->findOrFail($curriculum['campus_course_id']);
             if (! empty($curriculum['id'])) {
-                SchoolCampusCourseCurriculums::whereHas('course.campus', fn ($campus) => $campus->notDeleted())
+                Curriculum::whereHas('course.campus', fn ($campus) => $campus->notDeleted())
                     ->findOrFail($curriculum['id']);
             }
         }
@@ -47,7 +47,7 @@ class SchoolCampusCurriculumController extends Controller
                 }
 
                 foreach ($data['multi'] as $curKey => $curriculum) {
-                    $curriculumGet = SchoolCampusCourseCurriculums::updateOrCreate(
+                    $curriculumGet = Curriculum::updateOrCreate(
                         ['id' => $curriculum['id']],
                         [
                             'campus_course_id' => $curriculum['campus_course_id'],
@@ -61,7 +61,7 @@ class SchoolCampusCurriculumController extends Controller
                     foreach ($data['multi'][$curKey]['subjects'] as $subKey => $subject) {
                         $specializationIds = collect($subject['specialization_options'] ?? [])->pluck('id')->all();
                         if ($specializationIds) {
-                            $validSpecializationCount = SchoolCampusCourseSpecialization::whereIn('id', $specializationIds)
+                            $validSpecializationCount = CourseSpecialization::whereIn('id', $specializationIds)
                                 ->where('campus_course_id', $curriculum['campus_course_id'])
                                 ->where('is_active', true)
                                 ->where('is_delete', false)
@@ -75,7 +75,7 @@ class SchoolCampusCurriculumController extends Controller
                             }
                         }
 
-                        $model = SchoolCampusCourseCurriculumSubjects::updateOrCreate(
+                        $model = CurriculumSubject::updateOrCreate(
                             ['id' => $subject['id']],
                             [
                                 'curriculum_id' => $curriculumGet->id,
@@ -110,7 +110,7 @@ class SchoolCampusCurriculumController extends Controller
         }
 
         if ($user->role->name == 'School Coordinator') {
-            $campus = SchoolCampuses::notDeleted()->find($user->school_id);
+            $campus = Campus::notDeleted()->find($user->school_id);
             Notification::send(User::whereHas('role', fn ($q) => $q->where('slug', 'regional staff'))->whereHas('profile', fn ($q) => $q->where('agency_id', $campus->agency_id))->get(), new CurriculumUpdated($user->profile->fullname, $request->program['abbreviation'], $campus->generated_name));
         }
 
@@ -124,7 +124,7 @@ class SchoolCampusCurriculumController extends Controller
     public function copy(int $id)
     {
         try {
-            $curriculum = SchoolCampusCourseCurriculums::whereHas('course.campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
+            $curriculum = Curriculum::whereHas('course.campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
 
             $curriculum->replication()->create([
                 'user_id' => Auth::user()->id,
@@ -147,7 +147,7 @@ class SchoolCampusCurriculumController extends Controller
 
     public function paste(int $id, Request $request)
     {
-        SchoolCampusCourses::whereHas('campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
+        CampusCourse::whereHas('campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
         $connection = DB::connection('pgsql');
 
         try {
@@ -163,7 +163,7 @@ class SchoolCampusCurriculumController extends Controller
 
             abort_if(! $decoded, 404);
 
-            $curriculumGet = SchoolCampusCourseCurriculums::whereHas('course.campus', fn ($campus) => $campus->notDeleted())->with([
+            $curriculumGet = Curriculum::whereHas('course.campus', fn ($campus) => $campus->notDeleted())->with([
                 'subjects.specializations:id,name,code',
                 'subjects' => fn ($q) => $q->select(
                     'id',
@@ -183,7 +183,7 @@ class SchoolCampusCurriculumController extends Controller
             // Optional: ownership check
             // abort_if($curriculumGet->user_id !== Auth::id(), 403);
 
-            $curriculum = SchoolCampusCourseCurriculums::create([
+            $curriculum = Curriculum::create([
                 'campus_course_id' => $id,
                 'years' => $curriculumGet->years,
                 'elective_limit' => $curriculumGet->elective_limit,
@@ -207,7 +207,7 @@ class SchoolCampusCurriculumController extends Controller
 
                 $targetSpecializationIds = collect();
                 if ($subject->specializations->isNotEmpty()) {
-                    $targetSpecializationIds = SchoolCampusCourseSpecialization::query()
+                    $targetSpecializationIds = CourseSpecialization::query()
                         ->where('campus_course_id', $id)
                         ->where('is_active', true)
                         ->where('is_delete', false)
@@ -245,7 +245,7 @@ class SchoolCampusCurriculumController extends Controller
 
     public function destroySubject(int $id)
     {
-        $find = SchoolCampusCourseCurriculumSubjects::whereHas('curriculum.course.campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
+        $find = CurriculumSubject::whereHas('curriculum.course.campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
         $find->update([
             'is_delete' => true,
         ]);
@@ -259,7 +259,7 @@ class SchoolCampusCurriculumController extends Controller
 
     public function destroyCurriculum(int $id)
     {
-        $find = SchoolCampusCourseCurriculums::whereHas('course.campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
+        $find = Curriculum::whereHas('course.campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
         $find->update([
             'is_delete' => true,
         ]);

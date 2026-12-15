@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\UserRequest;
 use App\Mail\UserCreatedMail;
-use App\Models\SchoolCampuses;
+use App\Models\Campus;
 use App\Models\User;
 use App\References\ListClass;
 use App\Support\IdempotencyGuard;
@@ -47,7 +47,7 @@ class UserController extends Controller
             'users' => $user,
             'roleOption' => $reference->getRoles(false),
             'agencyOption' => $reference->getAgencies(false),
-            'schoolOption' => SchoolCampuses::where([
+            'schoolOption' => Campus::where([
                 'is_delete' => false,
                 'is_active' => true,
                 'agency_id' => request()->input('agency'),

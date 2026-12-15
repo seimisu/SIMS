@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\CourseRequest;
-use App\Models\ListCourse;
+use App\Models\Course;
 use App\References\ListClass;
 use App\Services\Notifications\UserAlerts;
 use Illuminate\Http\Request;
@@ -25,7 +25,7 @@ class CourseController extends Controller
     {
         $data = $request->validated();
 
-        $course = ListCourse::create([
+        $course = Course::create([
             'name' => $data['name'],
             'field' => is_array($data['field']) ? $data['field']['name'] : $data['field'],
             'abbreviation' => $data['abbreviation'],
@@ -50,7 +50,7 @@ class CourseController extends Controller
     {
 
         $data = $request->validated();
-        $find = ListCourse::findOrFail($id);
+        $find = Course::findOrFail($id);
 
         if ($type == 'form') {
             $find->update([
@@ -84,7 +84,7 @@ class CourseController extends Controller
     function destroy(
         int $id
     ) {
-        $find = ListCourse::findOrFail($id);
+        $find = Course::findOrFail($id);
         $find->update([
             'is_delete' => true,
         ]);

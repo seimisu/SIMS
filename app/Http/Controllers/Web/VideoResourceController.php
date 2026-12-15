@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\ListReferences;
+use App\Models\Reference;
 use App\Models\VideoResource;
 use App\Services\Notifications\UserAlerts;
 use App\Support\LibraryAccess;
@@ -51,14 +51,14 @@ class VideoResourceController extends Controller
                 ->withQueryString(),
             'regionOptions' => $audienceOptions['regions'],
             'schoolOptions' => $audienceOptions['schools'],
-            'scholarshipOptions' => ListReferences::where('is_active', true)
+            'scholarshipOptions' => Reference::where('is_active', true)
                 ->where('is_delete', false)
                 ->where('classification', 'Scholarship')
                 ->where('type', 'Category')
                 ->whereIn('name', ['RA 7687', 'MERIT', 'RA 10612'])
                 ->orderByRaw("CASE name WHEN 'RA 7687' THEN 1 WHEN 'MERIT' THEN 2 WHEN 'RA 10612' THEN 3 ELSE 4 END")
                 ->get(['id', 'name']),
-            'programOptions' => ListReferences::where('is_active', true)
+            'programOptions' => Reference::where('is_active', true)
                 ->where('is_delete', false)
                 ->where('classification', 'Type')
                 ->where('type', 'Category')

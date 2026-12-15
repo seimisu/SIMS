@@ -2,8 +2,8 @@
 
 namespace App\Services\Payroll;
 
-use App\Models\Batches;
-use App\Models\BatchRecipients;
+use App\Models\PayrollBatch;
+use App\Models\BatchRecipient;
 
 class RecipientRemoval
 {
@@ -13,7 +13,7 @@ class RecipientRemoval
         private readonly PayrollStatus $statuses
     ) {}
 
-    public function markForRemoval(Batches $batch, BatchRecipients $recipient, string $remarks, ?string $actorName): void
+    public function markForRemoval(PayrollBatch $batch, BatchRecipient $recipient, string $remarks, ?string $actorName): void
     {
         $oldRecipientStatus = $recipient->status;
 
@@ -40,7 +40,7 @@ class RecipientRemoval
         );
     }
 
-    public function cancelRemoval(Batches $batch, BatchRecipients $recipient, string $latestStatus): void
+    public function cancelRemoval(PayrollBatch $batch, BatchRecipient $recipient, string $latestStatus): void
     {
         $oldRecipientStatus = $recipient->status;
         $restoredStatus = $this->statuses->itemStatus($latestStatus);

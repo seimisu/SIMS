@@ -3,7 +3,7 @@
 namespace App\Services\Payroll;
 
 use App\Models\AllowanceType;
-use App\Models\BatchRecipients;
+use App\Models\BatchRecipient;
 use Illuminate\Validation\ValidationException;
 
 class AllowanceRules
@@ -32,7 +32,7 @@ class AllowanceRules
             ->all();
     }
 
-    public function recipientAmount(BatchRecipients $recipient, string $code, string $legacyClassification, float $fallback): float
+    public function recipientAmount(BatchRecipient $recipient, string $code, string $legacyClassification, float $fallback): float
     {
         $allowance = $recipient->allowances->first(function ($allowance) use ($code, $legacyClassification) {
             return $allowance->allowanceType?->code === $code

@@ -2,9 +2,9 @@
 
 namespace App\Services\Payroll;
 
-use App\Models\Batches;
-use App\Models\ListAgencies;
-use App\Models\LocationRegions;
+use App\Models\PayrollBatch;
+use App\Models\Agency;
+use App\Models\Region;
 use Illuminate\Support\Str;
 
 class BatchNaming
@@ -17,7 +17,7 @@ class BatchNaming
             throw new \RuntimeException('The selected agency does not have a region code.');
         }
 
-        $locationRegion = LocationRegions::where('code', $regionCode)->first(['region']);
+        $locationRegion = Region::where('code', $regionCode)->first(['region']);
 
         if (! $locationRegion?->region) {
             throw new \RuntimeException('The selected agency region code does not match a location region.');
@@ -39,16 +39,16 @@ class BatchNaming
         $agency = null;
 
         if (is_array($region) && ! empty($region['id'])) {
-            $agency = ListAgencies::whereKey($region['id'])->first(['region_code']);
+            $agency = Agency::whereKey($region['id'])->first(['region_code']);
         }
 
         if (! $agency && is_array($region) && ! empty($region['name'])) {
-            $agency = ListAgencies::whereRaw('LOWER(name) = ?', [Str::lower($region['name'])])
+            $agency = Agency::whereRaw('LOWER(name) = ?', [Str::lower($region['name'])])
                 ->first(['region_code']);
         }
 
         if (! $agency && is_string($region)) {
-            $agency = ListAgencies::whereRaw('LOWER(name) = ?', [Str::lower($region)])
+            $agency = Agency::whereRaw('LOWER(name) = ?', [Str::lower($region)])
                 ->first(['region_code']);
         }
 
@@ -124,7 +124,7 @@ class BatchNaming
 
     public function nextBatchNumber(string $region, string $academicYear, int|string|null $termId, ?string $termName): int
     {
-        $usedNumbers = Batches::query()
+        $usedNumbers = PayrollBatch::query()
             ->whereNull('deleted_at')
             ->where('school_year', $academicYear)
             ->where('region', $region)

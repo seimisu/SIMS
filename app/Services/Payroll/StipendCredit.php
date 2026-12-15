@@ -2,7 +2,7 @@
 
 namespace App\Services\Payroll;
 
-use App\Models\Batches;
+use App\Models\PayrollBatch;
 use App\Models\PayrollBatchMonthlyCredit;
 use App\Models\RecipientStipend;
 use Illuminate\Support\Carbon;
@@ -12,13 +12,13 @@ use Vinkla\Hashids\Facades\Hashids;
 
 class StipendCredit
 {
-    public function isCreditEligible(Batches $batch): bool
+    public function isCreditEligible(PayrollBatch $batch): bool
     {
         return ! (bool) $batch->is_historical
             && strtolower((string) ($batch->source ?? 'system')) === 'system';
     }
 
-    public function ensureForBatch(Batches $batch): Collection
+    public function ensureForBatch(PayrollBatch $batch): Collection
     {
         if (! $this->isCreditEligible($batch)) {
             return collect();
@@ -44,7 +44,7 @@ class StipendCredit
             ->get();
     }
 
-    public function rowsForBatch(Batches $batch): Collection
+    public function rowsForBatch(PayrollBatch $batch): Collection
     {
         if (! $this->isCreditEligible($batch)) {
             return collect();
@@ -74,7 +74,7 @@ class StipendCredit
         });
     }
 
-    public function recipientRowsForMonth(Batches $batch, int $month): Collection
+    public function recipientRowsForMonth(PayrollBatch $batch, int $month): Collection
     {
         return $this->eligibleStipendsQuery($batch, $month)
             ->with([
@@ -109,7 +109,7 @@ class StipendCredit
     }
 
     public function creditSelected(
-        Batches $batch,
+        PayrollBatch $batch,
         int $month,
         int $userId,
         array $recipientDecisions
@@ -160,7 +160,7 @@ class StipendCredit
         return $this->refreshSummary($batch, $month, $userId);
     }
 
-    public function credit(Batches $batch, int $month, int $userId, ?string $remarks = null): PayrollBatchMonthlyCredit
+    public function credit(PayrollBatch $batch, int $month, int $userId, ?string $remarks = null): PayrollBatchMonthlyCredit
     {
         if (! $this->isCreditEligible($batch)) {
             abort(422, 'Only system-created payroll batches can be marked as deposit.');
@@ -195,7 +195,7 @@ class StipendCredit
         return $credit;
     }
 
-    private function monthTotals(Batches $batch): Collection
+    private function monthTotals(PayrollBatch $batch): Collection
     {
         return DB::table('batch_recipients')
             ->join('recipient_stipends', 'recipient_stipends.recipient_id', '=', 'batch_recipients.id')
@@ -217,7 +217,7 @@ class StipendCredit
             ]);
     }
 
-    private function eligibleStipendsQuery(Batches $batch, int $month)
+    private function eligibleStipendsQuery(PayrollBatch $batch, int $month)
     {
         return RecipientStipend::query()
             ->where('month_no', $month)
@@ -232,7 +232,7 @@ class StipendCredit
             });
     }
 
-    private function refreshSummary(Batches $batch, int $month, int $userId): PayrollBatchMonthlyCredit
+    private function refreshSummary(PayrollBatch $batch, int $month, int $userId): PayrollBatchMonthlyCredit
     {
         $rows = $this->eligibleStipendsQuery($batch, $month)->get();
         $credited = $rows->where('status', 'credited');
@@ -258,7 +258,7 @@ class StipendCredit
         return $credit->refresh();
     }
 
-    private function creditRecipientStipends(Batches $batch, int $month): void
+    private function creditRecipientStipends(PayrollBatch $batch, int $month): void
     {
         $activeRecipientIds = DB::table('batch_recipients')
             ->where('batch_id', $batch->id)

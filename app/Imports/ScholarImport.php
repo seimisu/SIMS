@@ -2,18 +2,18 @@
 
 namespace App\Imports;
 
-use App\Models\ListCourse;
-use App\Models\ListPrograms;
-use App\Models\ListReferences;
-use App\Models\LocationBarangays;
-use App\Models\LocationCity;
-use App\Models\LocationProvinces;
-use App\Models\LocationRegions;
-use App\Models\ScholarProfiles;
-use App\Models\Scholars;
-use App\Models\ScholarSchoolGrades;
-use App\Models\SchoolCampusCourses;
-use App\Models\SchoolCampuses;
+use App\Models\Course;
+use App\Models\Program;
+use App\Models\Reference;
+use App\Models\Barangay;
+use App\Models\City;
+use App\Models\Province;
+use App\Models\Region;
+use App\Models\ScholarProfile;
+use App\Models\Scholar;
+use App\Models\ScholarGrade;
+use App\Models\CampusCourse;
+use App\Models\Campus;
 use App\Support\PostgresSequenceSynchronizer;
 use App\Support\ScholarStatuses;
 use Carbon\Carbon;
@@ -72,11 +72,11 @@ class ScholarImport implements OnEachRow, WithHeadingRow, WithStartRow, SkipsEmp
             $status = ScholarStatuses::find($data['status'] ?? null)
                 ?? ScholarStatuses::find('ongoing');
 
-            $scholars = Scholars::create([
+            $scholars = Scholar::create([
                 'spas_no'     => trim($data['spas_no']) ?? null,
-                'type_id'     =>  ListReferences::where('name', trim($data['scholarship_type']))->value('id') ?? null,
-                'program_id'  => ListPrograms::where('name', trim($data['scholarship_subprogram']))->value('id') ?? null,
-                'category_id' =>  ListReferences::where('name', trim($data['scholarship_program']))->value('id') ?? null,
+                'type_id'     =>  Reference::where('name', trim($data['scholarship_type']))->value('id') ?? null,
+                'program_id'  => Program::where('name', trim($data['scholarship_subprogram']))->value('id') ?? null,
+                'category_id' =>  Reference::where('name', trim($data['scholarship_program']))->value('id') ?? null,
                 'status_id' => $status->id,
                 'academic_status' => strtoupper($status->name),
                 'created_by'  => Auth::user()->profile->fullname,
@@ -110,13 +110,13 @@ class ScholarImport implements OnEachRow, WithHeadingRow, WithStartRow, SkipsEmp
 
             $scholars->address()->create([
                 'address' => $data['address'],
-                'barangay_code'   => LocationBarangays::where('name', trim($data['barangay']))->value('code') ?? null,
-                'municipality_code' => LocationCity::where('name', trim($data['municipality']))->value('code') ?? null,
-                'province_code'   => LocationProvinces::where('name', trim($data['province']))->value('code') ?? null,
-                'region_code'     => LocationRegions::where('name', trim($data['region']))->value('code') ?? null,
+                'barangay_code'   => Barangay::where('name', trim($data['barangay']))->value('code') ?? null,
+                'municipality_code' => City::where('name', trim($data['municipality']))->value('code') ?? null,
+                'province_code'   => Province::where('name', trim($data['province']))->value('code') ?? null,
+                'region_code'     => Region::where('name', trim($data['region']))->value('code') ?? null,
             ]);
 
-            $campus = SchoolCampuses::with('term:id,name')
+            $campus = Campus::with('term:id,name')
                 ->select('id', 'term_id')
                 ->where('generated_name', 'ILIKE', '%' . $data['school'] . '%')
                 ->where('is_delete', false)
@@ -126,7 +126,7 @@ class ScholarImport implements OnEachRow, WithHeadingRow, WithStartRow, SkipsEmp
 
             $schoolInfo = $scholars->schoolInfo()->create([
                 'campus_id' => $campus->id ?? null,
-                'campus_course_id' => SchoolCampusCourses::whereHas('course', function ($q) use ($data) {
+                'campus_course_id' => CampusCourse::whereHas('course', function ($q) use ($data) {
                     $q->where('name',  'ILIKE', '%' . $data['course'] . '%')->where('is_delete', false);
                 })->value('id') ?? null,
             ]);

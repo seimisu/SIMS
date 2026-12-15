@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\SchoolRequest;
 use App\Models\CurriculumReplication;
-use App\Models\LocationCity;
-use App\Models\SchoolCampusCourseCurriculums;
-use App\Models\SchoolCampuses;
-use App\Models\Schools;
+use App\Models\City;
+use App\Models\Curriculum;
+use App\Models\Campus;
+use App\Models\School;
 use App\References\ListClass;
 use App\References\LocationClass;
 use App\Services\Notifications\UserAlerts;
@@ -32,7 +32,7 @@ class SchoolController extends Controller
         $schoolDetail = null;
 
         if ($id = request('id')) {
-            $school = SchoolCampuses::notDeleted()->with([
+            $school = Campus::notDeleted()->with([
                 'courses.subjects' => fn ($q) => $q->where('is_delete', false),
                 'courses' => fn ($q) => $q->where('is_delete', false),
                 'courses.specializations' => fn ($q) => $q->where('is_delete', false)->where('is_active', true),
@@ -67,7 +67,7 @@ class SchoolController extends Controller
                 : [],
             'schoolDetail' => $schoolDetail,
             'subjectDetail' => request('campusCourseId')
-                ? SchoolCampusCourseCurriculums::whereHas('course.campus', fn ($campus) => $campus->notDeleted())->with([
+                ? Curriculum::whereHas('course.campus', fn ($campus) => $campus->notDeleted())->with([
                     'subjects' => fn ($q) => $q->select(
                         'id',
                         'curriculum_id',
@@ -107,7 +107,7 @@ class SchoolController extends Controller
                     ->toArray()
                 : null,
             'regionAccess' => request('id') ?
-                SchoolCampuses::notDeleted()->when(Auth::check() && $permissions->shouldScopeToRegion($user), function ($query) use ($permissions, $user) {
+                Campus::notDeleted()->when(Auth::check() && $permissions->shouldScopeToRegion($user), function ($query) use ($permissions, $user) {
                     $query->whereHas('address', function ($q) use ($permissions, $user) {
                         $q->where('region_code', $permissions->regionCodeFor($user));
                     });
@@ -117,7 +117,7 @@ class SchoolController extends Controller
                 : false,
 
             'schoolEdit' => request('school_id')
-                ? Schools::with(['campuses' => function ($query) use ($permissions, $user) {
+                ? School::with(['campuses' => function ($query) use ($permissions, $user) {
                     if ($permissions->shouldScopeToRegion($user)) {
                         $query->whereHas('address', function ($q) use ($permissions, $user) {
                             $q->where('region_code', $permissions->regionCodeFor($user));
@@ -160,7 +160,7 @@ class SchoolController extends Controller
         $data = $request->validated();
 
         $school = DB::transaction(function () use ($data) {
-            $school = Schools::create([
+            $school = School::create([
                 'name' => Str::lower($data['name']),
                 'shortcut' => $data['abbreviation'],
                 'reference_id' => $data['class']['id'],
@@ -169,7 +169,7 @@ class SchoolController extends Controller
 
             foreach ($data['campuses'] as $campus) {
                 $slice = explode('-', $campus['address']['id']);
-                $municipality = LocationCity::where('code', $slice[1])->value('name');
+                $municipality = City::where('code', $slice[1])->value('name');
                 $campusModel = $school->campuses()->create([
                     'is_main' => $campus['main'],
                     'term_id' => $campus['semester']['id'],
@@ -213,7 +213,7 @@ class SchoolController extends Controller
     {
 
         $data = $request->validated();
-        $find = Schools::findOrFail($id);
+        $find = School::findOrFail($id);
 
         DB::transaction(function () use ($data, $find, $type) {
             if ($type == 'form') {
@@ -228,7 +228,7 @@ class SchoolController extends Controller
 
                 foreach ($data['campuses'] as $campus) {
                     $slice = explode('-', $campus['address']['id']);
-                    $municipality = LocationCity::where('code', $slice[1])->value('name');
+                    $municipality = City::where('code', $slice[1])->value('name');
                     if (! empty($campus['id'])) {
                         $campusModel = $find->campuses()->notDeleted()->findOrFail($campus['id']);
                         $campusModel->update([
@@ -295,7 +295,7 @@ class SchoolController extends Controller
 
     public function destroy($id, $type)
     {
-        $campus = SchoolCampuses::notDeleted()->find($id);
+        $campus = Campus::notDeleted()->find($id);
         if (! $campus) {
             return redirect()->route('academic.universities')->withErrors([
                 'campus' => 'This campus is no longer available. Please refresh the school list.',
@@ -314,7 +314,7 @@ class SchoolController extends Controller
 
         try {
             DB::transaction(function () use ($campus) {
-                $school = Schools::whereKey($campus->school_id)->lockForUpdate()->firstOrFail();
+                $school = School::whereKey($campus->school_id)->lockForUpdate()->firstOrFail();
                 $campus->update(['is_delete' => true]);
 
                 if (! $school->campuses()->notDeleted()->exists()) {

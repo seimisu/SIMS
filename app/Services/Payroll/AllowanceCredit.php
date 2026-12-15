@@ -2,7 +2,7 @@
 
 namespace App\Services\Payroll;
 
-use App\Models\Batches;
+use App\Models\PayrollBatch;
 use App\Models\RecipientAllowance;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -11,7 +11,7 @@ use Vinkla\Hashids\Facades\Hashids;
 
 class AllowanceCredit
 {
-    public function summaryForBatch(Batches $batch): array
+    public function summaryForBatch(PayrollBatch $batch): array
     {
         $summary = $this->eligibleAllowancesQuery($batch)
             ->selectRaw("
@@ -36,7 +36,7 @@ class AllowanceCredit
         ];
     }
 
-    public function recipientRowsForBatch(Batches $batch): Collection
+    public function recipientRowsForBatch(PayrollBatch $batch): Collection
     {
         return $this->eligibleAllowancesQuery($batch)
             ->with([
@@ -74,7 +74,7 @@ class AllowanceCredit
             });
     }
 
-    public function creditSelected(Batches $batch, int $userId, array $decisions): array
+    public function creditSelected(PayrollBatch $batch, int $userId, array $decisions): array
     {
         $submitted = collect($decisions)->keyBy('id');
         $pending = $this->eligibleAllowancesQuery($batch)
@@ -124,7 +124,7 @@ class AllowanceCredit
         ];
     }
 
-    private function eligibleAllowancesQuery(Batches $batch)
+    private function eligibleAllowancesQuery(PayrollBatch $batch)
     {
         return RecipientAllowance::query()
             ->where('amount', '>', 0)

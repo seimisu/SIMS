@@ -2,9 +2,9 @@
 
 namespace App\Services\Academic;
 
-use App\Models\Scholars;
+use App\Models\Scholar;
 use App\Models\ScholarTerm;
-use App\Models\SchoolCampusSemesters;
+use App\Models\CampusSemester;
 use App\Support\ScholarStatuses;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
@@ -15,7 +15,7 @@ class ScholarPeriods
 {
     public const DUPLICATE_MESSAGE = 'You already have a submission for this academic year and semester. Please open your existing submission. If it was rejected, correct and resubmit that record.';
 
-    public function availableFor(Scholars $scholar): Collection
+    public function availableFor(Scholar $scholar): Collection
     {
         if (ScholarStatuses::blocksServices($scholar->academic_status)) {
             return collect();
@@ -26,7 +26,7 @@ class ScholarPeriods
             return collect();
         }
 
-        return SchoolCampusSemesters::query()
+        return CampusSemester::query()
             ->whereHas('campus', fn ($campus) => $campus->notDeleted())
             ->with('semester:id,name')
             ->open()
@@ -53,8 +53,8 @@ class ScholarPeriods
     }
 
     public function createTermRecord(
-        Scholars $scholar,
-        SchoolCampusSemesters $period,
+        Scholar $scholar,
+        CampusSemester $period,
         ?int $levelId = null
     ): ScholarTerm {
         if (! $period->campus()->notDeleted()->exists()) {
@@ -74,7 +74,7 @@ class ScholarPeriods
             ]);
         }
 
-        if ($period->status !== SchoolCampusSemesters::STATUS_OPEN || ! $period->is_active || $period->is_delete) {
+        if ($period->status !== CampusSemester::STATUS_OPEN || ! $period->is_active || $period->is_delete) {
             throw ValidationException::withMessages(['period' => 'The academic period is not open.']);
         }
 

@@ -24,7 +24,7 @@ class RecipientStipend extends Model
 
     public function recipient()
     {
-        return $this->belongsTo(BatchRecipients::class, 'recipient_id');
+        return $this->belongsTo(BatchRecipient::class, 'recipient_id');
     }
 
     public function creditedBy()

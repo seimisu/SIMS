@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-use App\Models\ListStatuses;
+use App\Models\Status;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -33,7 +33,7 @@ class ScholarStatuses
         };
     }
 
-    public static function find(?string $status): ?ListStatuses
+    public static function find(?string $status): ?Status
     {
         $name = self::normalize($status);
 
@@ -41,7 +41,7 @@ class ScholarStatuses
             return null;
         }
 
-        return ListStatuses::query()
+        return Status::query()
             ->where('type', self::TYPE_SCHOLAR)
             ->where('is_active', true)
             ->where('is_delete', false)

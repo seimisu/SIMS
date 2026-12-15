@@ -2,7 +2,7 @@
 
 namespace App\Imports;
 
-use App\Models\geolocations;
+use App\Models\Geolocation;
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;

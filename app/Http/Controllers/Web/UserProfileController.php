@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\ListAgencies;
+use App\Models\Agency;
 use App\Models\User;
 use App\Rules\PhilippineMobileNumber;
 use App\Services\Profile\TwoFactoryAuthenticatorQR;
@@ -24,7 +24,7 @@ class UserProfileController extends Controller
         return Inertia::render(
             'Web/userProfilePage',
             [
-                'agencyOption' => ListAgencies::select('id', 'name')->where('is_active', true)->get(),
+                'agencyOption' => Agency::select('id', 'name')->where('is_active', true)->get(),
                 'passkeys' => User::findOrFail(Auth::id())->passkeys()
                     ->latest()
                     ->get(['id', 'name', 'last_used_at', 'created_at']),

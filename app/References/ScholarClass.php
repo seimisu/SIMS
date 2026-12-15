@@ -2,7 +2,7 @@
 
 namespace App\References;
 
-use App\Models\SchoolCampuses;
+use App\Models\Campus;
 use Illuminate\Support\Facades\DB;
 
 class ScholarClass

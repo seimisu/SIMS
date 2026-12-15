@@ -24,16 +24,16 @@ class PayrollBatchActivityLog extends Model
 
     public function batch()
     {
-        return $this->belongsTo(Batches::class, 'batch_id');
+        return $this->belongsTo(PayrollBatch::class, 'batch_id');
     }
 
     public function recipient()
     {
-        return $this->belongsTo(BatchRecipients::class, 'batch_recipient_id');
+        return $this->belongsTo(BatchRecipient::class, 'batch_recipient_id');
     }
 
     public function scholar()
     {
-        return $this->belongsTo(Scholars::class, 'scholar_id');
+        return $this->belongsTo(Scholar::class, 'scholar_id');
     }
 }

@@ -2,8 +2,8 @@
 
 namespace App\Services\Scholar\Requests;
 
-use App\Models\ActivityLogs;
-use App\Models\Scholars;
+use App\Models\ActivityLog;
+use App\Models\Scholar;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 
@@ -11,7 +11,7 @@ class LandbankRequests
 {
     public function decide(string $type, array $data): array
     {
-        $scholar = Scholars::where('spas_no', $data['spas_no'])->firstOrFail();
+        $scholar = Scholar::where('spas_no', $data['spas_no'])->firstOrFail();
         $request = $scholar->landbankRequest()
             ->where('id', $data['request_id'] ?? null)
             ->first();
@@ -66,7 +66,7 @@ class LandbankRequests
         ];
     }
 
-    private function approve(Scholars $scholar, array $data): void
+    private function approve(Scholar $scholar, array $data): void
     {
         $landbank = $scholar->landbank()->first();
         $previous = $landbank ? $landbank->only([
@@ -108,7 +108,7 @@ class LandbankRequests
                 ]
             );
 
-            ActivityLogs::create([
+            ActivityLog::create([
                 'scholar_id' => $scholar->id,
                 'previous_data' => array_intersect_key($previous, $changes),
                 'changes_data' => $changes,
@@ -127,7 +127,7 @@ class LandbankRequests
             ]);
     }
 
-    private function reject(Scholars $scholar, array $data): void
+    private function reject(Scholar $scholar, array $data): void
     {
         $scholar->landbankRequest()
             ->where('id', $data['request_id'])

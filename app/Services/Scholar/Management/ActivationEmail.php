@@ -3,7 +3,7 @@
 namespace App\Services\Scholar\Management;
 
 use App\Mail\activationLinkMail;
-use App\Models\Scholars;
+use App\Models\Scholar;
 use App\Support\IdempotencyGuard;
 use Exception;
 use Illuminate\Support\Facades\Mail;
@@ -13,7 +13,7 @@ class ActivationEmail
 {
     public function sendActivationLink(int $scholarId): array
     {
-        $scholar = Scholars::with(['profile'])->findOrFail($scholarId);
+        $scholar = Scholar::with(['profile'])->findOrFail($scholarId);
 
         if (! $scholar->profile?->email) {
             throw new Exception('User has no email address.');

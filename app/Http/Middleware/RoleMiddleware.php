@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\ListRoutes;
+use App\Models\NavigationItem;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,7 +20,7 @@ class RoleMiddleware
     {
         $cacheKey = ($request->user()->role_id ?? 'guest').'|'.$request->getPathInfo();
 
-        $check = $this->routeAccess[$cacheKey] ??= ListRoutes::where('is_delete', false)
+        $check = $this->routeAccess[$cacheKey] ??= NavigationItem::where('is_delete', false)
             ->where('is_active', true)
             ->whereRaw("
         EXISTS (

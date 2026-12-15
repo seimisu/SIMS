@@ -5,7 +5,7 @@ namespace App\Http\Requests\Auth;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\ValidationException;
 use App\Models\User;
-use App\Models\OtpRequests;
+use App\Models\OtpRequest as OtpRecord;
 
 class OtpRequest extends FormRequest
 {
@@ -48,7 +48,7 @@ class OtpRequest extends FormRequest
             ]);
         }
 
-        $check = OtpRequests::where('user_id', $user->id)->where('status', 'new')->where('generated_token', $this->input('otp'))->first();
+        $check = OtpRecord::where('user_id', $user->id)->where('status', 'new')->where('generated_token', $this->input('otp'))->first();
 
         if (!$check) {
             throw ValidationException::withMessages([

@@ -2,9 +2,9 @@
 
 namespace App\Services\Dashboard;
 
-use App\Models\Scholars;
-use App\Models\SchoolCampusCourses;
-use App\Models\SchoolCampuses;
+use App\Models\Scholar;
+use App\Models\CampusCourse;
+use App\Models\Campus;
 use App\Support\SystemPermissions;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -18,7 +18,7 @@ class SchoolCoordinatorDashboardService
     {
         $campusId = $user->school_id;
         $ranges = collect();
-        $firstYear = Scholars::min('award_year');
+        $firstYear = Scholar::min('award_year');
         $lastYear = Carbon::now()->year;
         $start = $firstYear ?? $lastYear;
 
@@ -34,9 +34,9 @@ class SchoolCoordinatorDashboardService
             $start = $end + 1;
         }
 
-        $campus = SchoolCampuses::notDeleted()->select('id', 'school_id', 'generated_name', 'grading_id', 'term_id')->findOrFail($campusId);
+        $campus = Campus::notDeleted()->select('id', 'school_id', 'generated_name', 'grading_id', 'term_id')->findOrFail($campusId);
 
-        $scholars = Scholars::with([
+        $scholars = Scholar::with([
             'program:id,name',
             'profile:sex,scholar_id',
             'schoolInfo',
@@ -104,7 +104,7 @@ class SchoolCoordinatorDashboardService
                 'data' => 0,
             ]);
 
-        $courseTreemap = SchoolCampusCourses::query()
+        $courseTreemap = CampusCourse::query()
             ->where('is_delete', false)
             ->where('campus_id', $campusId)
             ->with(['course:id,name,abbreviation'])
@@ -122,7 +122,7 @@ class SchoolCoordinatorDashboardService
 
         return Inertia::render('Web/dashboardPage', [
             'dashboardType' => $permissions->dashboardType($user),
-            'schoolDetails' => SchoolCampuses::notDeleted()->where(['id' => $campusId])
+            'schoolDetails' => Campus::notDeleted()->where(['id' => $campusId])
                 ->with(['address'])
                 ->first(),
 
@@ -181,7 +181,7 @@ class SchoolCoordinatorDashboardService
                 'dateRange' => $ranges,
             ],
             'card' => [
-                'active' => Scholars::whereScholarStatusIn([
+                'active' => Scholar::whereScholarStatusIn([
                     'NEW',
                     'ONGOING',
                 ])
@@ -207,7 +207,7 @@ class SchoolCoordinatorDashboardService
                                 //     break;
                         }
                     })->count(),
-                'graduated' => Scholars::whereScholarStatus('GRADUATED')
+                'graduated' => Scholar::whereScholarStatus('GRADUATED')
                     ->whereHas('schoolInfo', function ($schoolInfo) use ($campusId) {
                         $schoolInfo->where('campus_id', $campusId);
                     })
@@ -230,7 +230,7 @@ class SchoolCoordinatorDashboardService
                                 //     break;
                         }
                     })->count(),
-                'issue' => Scholars::whereScholarStatusNotIn([
+                'issue' => Scholar::whereScholarStatusNotIn([
                     'GRADUATED',
                     'NEW',
                     'ONGOING',
@@ -259,7 +259,7 @@ class SchoolCoordinatorDashboardService
                                 //     break;
                         }
                     })->count(),
-                'terminated' => Scholars::whereScholarStatus('TERMINATED')
+                'terminated' => Scholar::whereScholarStatus('TERMINATED')
                     ->whereHas('schoolInfo', function ($schoolInfo) use ($campusId) {
                         $schoolInfo->where('campus_id', $campusId);
                     })

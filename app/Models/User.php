@@ -62,7 +62,7 @@ class User extends Authenticatable implements PasskeyUser
 
     public function role()
     {
-        return $this->belongsTo(ListRole::class, 'role_id');
+        return $this->belongsTo(Role::class, 'role_id');
     }
 
     public function profile()
@@ -77,7 +77,7 @@ class User extends Authenticatable implements PasskeyUser
 
     public function school()
     {
-        return $this->belongsTo(SchoolCampuses::class, 'school_id', 'id');
+        return $this->belongsTo(Campus::class, 'school_id', 'id');
     }
 
     public function getRoleArrayAttribute()

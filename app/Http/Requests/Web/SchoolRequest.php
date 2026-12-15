@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Web;
 
-use App\Models\LocationBarangays;
+use App\Models\Barangay;
 use App\Rules\UniqueEntryName;
 use App\Support\GradingSystem;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -73,7 +73,7 @@ class SchoolRequest extends FormRequest
                         }
 
                         [$barangay, $municipality, $province, $region] = $codes;
-                        $valid = LocationBarangays::where('code', $barangay)
+                        $valid = Barangay::where('code', $barangay)
                             ->where('municipality_code', $municipality)
                             ->where('is_delete', false)
                             ->whereHas('cityCode', fn ($query) => $query

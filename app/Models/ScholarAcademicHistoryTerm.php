@@ -41,26 +41,26 @@ class ScholarAcademicHistoryTerm extends Model
 
     public function campus()
     {
-        return $this->belongsTo(SchoolCampuses::class, 'campus_id');
+        return $this->belongsTo(Campus::class, 'campus_id');
     }
 
     public function course()
     {
-        return $this->belongsTo(SchoolCampusCourses::class, 'campus_course_id');
+        return $this->belongsTo(CampusCourse::class, 'campus_course_id');
     }
 
     public function curriculum()
     {
-        return $this->belongsTo(SchoolCampusCourseCurriculums::class, 'curriculum_id');
+        return $this->belongsTo(Curriculum::class, 'curriculum_id');
     }
 
     public function term()
     {
-        return $this->belongsTo(ListReferences::class, 'term_id');
+        return $this->belongsTo(Reference::class, 'term_id');
     }
 
     public function level()
     {
-        return $this->belongsTo(ListReferences::class, 'level_id');
+        return $this->belongsTo(Reference::class, 'level_id');
     }
 }

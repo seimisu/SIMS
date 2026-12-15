@@ -2,17 +2,17 @@
 
 namespace App\Services\Scholar\Requests;
 
-use App\Models\ListStatuses;
-use App\Models\LocationBarangays;
-use App\Models\LocationCity;
-use App\Models\LocationProvinces;
-use App\Models\LocationRegions;
-use App\Models\requestHistory;
-use App\Models\Scholars;
+use App\Models\Status;
+use App\Models\Barangay;
+use App\Models\City;
+use App\Models\Province;
+use App\Models\Region;
+use App\Models\RequestHistory;
+use App\Models\Scholar;
 use App\Models\ScholarTerm;
-use App\Models\SchoolCampusSemesters;
+use App\Models\CampusSemester;
 use App\Models\StudentDocument;
-use App\Models\studentLandbankRequest;
+use App\Models\StudentLandbankRequest;
 use App\Models\StudentProfileRequest;
 use App\Services\Academic\AcademicStanding;
 use App\Support\SystemPermissions;
@@ -52,7 +52,7 @@ class SubmissionPages
             'counts' => [
                 'grades' => ScholarTerm::where('verification_status', 'submitted')->count(),
                 'profile' => StudentProfileRequest::where('status', 'pending')->count(),
-                'landbank' => studentLandbankRequest::where('status', 'pending')->count(),
+                'landbank' => StudentLandbankRequest::where('status', 'pending')->count(),
             ],
             'semesters' => $semesters,
             'selectedSemester' => $selectedSemester,
@@ -121,7 +121,7 @@ class SubmissionPages
                 'status' => $request->input('status'),
             ],
             'counts' => [
-                'landbank' => studentLandbankRequest::where('status', 'pending')->count(),
+                'landbank' => StudentLandbankRequest::where('status', 'pending')->count(),
             ],
             'landbankRequests' => fn () => $this->landbankRequests($request, $permissions, $user),
             'schoolFilter' => fn () => $this->schoolFilter($permissions, $user),
@@ -144,7 +144,7 @@ class SubmissionPages
         $termId = $selectedSemester['term_id'] ?? null;
         $submissionStatuses = $this->normalizedGradeSubmissionStatuses($request->input('submissionStatus'));
 
-        return Scholars::query()
+        return Scholar::query()
             ->select(
                 'scholars.id',
                 'scholars.spas_no',
@@ -271,7 +271,7 @@ class SubmissionPages
             ->reject(fn ($status) => $status === 'No Submission')
             ->values();
 
-        return SchoolCampusSemesters::query()
+        return CampusSemester::query()
             ->with('semester:id,name')
             ->where('is_active', true)
             ->where('is_delete', false)
@@ -321,7 +321,7 @@ class SubmissionPages
 
     private function standingOptions()
     {
-        return ListStatuses::where(function ($query) {
+        return Status::where(function ($query) {
             $query->where('type', 'standing')
                 ->orWhere(function ($query) {
                     $query->where('type', 'scholar')
@@ -380,7 +380,7 @@ class SubmissionPages
     {
         $scholarIds = $this->requestScholarIds($request, $permissions, $user);
 
-        return studentLandbankRequest::with([
+        return StudentLandbankRequest::with([
             'scholar.profile',
             'scholar.program:id,name',
             'scholar.type:id,name',
@@ -569,10 +569,10 @@ class SubmissionPages
         return $requests->values()->map(function ($item, $index) use ($requests, $scholar) {
             $requestedAt = Carbon::parse($item->requested_at);
             $requestNo = $requestedAt->format('Ymd').'-'.str_pad($requests->count() - $index, 3, '0', STR_PAD_LEFT);
-            $barangay = $this->locationName(LocationBarangays::class, $item->barangay);
-            $municipality = $this->locationName(LocationCity::class, $item->municipality);
-            $province = $this->locationName(LocationProvinces::class, $item->province);
-            $region = $this->locationName(LocationRegions::class, $item->region, 'region');
+            $barangay = $this->locationName(Barangay::class, $item->barangay);
+            $municipality = $this->locationName(City::class, $item->municipality);
+            $province = $this->locationName(Province::class, $item->province);
+            $region = $this->locationName(Region::class, $item->region, 'region');
 
             return [
                 'count' => $requestNo,
@@ -611,7 +611,7 @@ class SubmissionPages
                 'fullname' => $this->fullname($scholar),
                 'program' => $scholar->program?->name,
                 'scholarshipProgram' => $scholar->type?->name,
-                'records' => requestHistory::where('request_type', 'profile')->where('request_no', $requestNo)->first(),
+                'records' => RequestHistory::where('request_type', 'profile')->where('request_no', $requestNo)->first(),
             ];
         });
     }
@@ -658,16 +658,16 @@ class SubmissionPages
                 'file' => $item->uploaded_file,
                 'remarks' => $item->request_purpose,
                 'type' => $item->uploaded_type,
-                'records' => requestHistory::where('request_no', $requestNo)->where('request_type', 'landbank')->first(),
+                'records' => RequestHistory::where('request_no', $requestNo)->where('request_type', 'landbank')->first(),
             ];
         });
     }
 
-    private function scopedScholar(Request $request, SystemPermissions $permissions, $user): ?Scholars
+    private function scopedScholar(Request $request, SystemPermissions $permissions, $user): ?Scholar
     {
         $id = Hashids::decode($request->input('scholar'))[0] ?? 0;
 
-        return Scholars::with(['profile', 'address', 'program:id,name', 'type:id,name', 'landbank'])
+        return Scholar::with(['profile', 'address', 'program:id,name', 'type:id,name', 'landbank'])
             ->whereKey($id)
             ->when($permissions->shouldScopeToRegion($user), function ($query) use ($permissions, $user) {
                 $query->whereHas('schoolInfo.campus.address', fn ($address) => $address->where('region_code', $permissions->regionCodeFor($user)));
@@ -681,7 +681,7 @@ class SubmissionPages
             return null;
         }
 
-        return Scholars::whereHas('schoolInfo.campus.address', fn ($address) => $address->where('region_code', $permissions->regionCodeFor($user)))
+        return Scholar::whereHas('schoolInfo.campus.address', fn ($address) => $address->where('region_code', $permissions->regionCodeFor($user)))
             ->pluck('id')
             ->filter()
             ->values();
@@ -699,7 +699,7 @@ class SubmissionPages
             return null;
         }
 
-        return Scholars::query()
+        return Scholar::query()
             ->when($permissions->shouldScopeToRegion($user), function ($query) use ($permissions, $user) {
                 $query->whereHas('schoolInfo.campus.address', fn ($address) => $address->where('region_code', $permissions->regionCodeFor($user)));
             })
@@ -750,7 +750,7 @@ class SubmissionPages
 
     private function schoolFilter(SystemPermissions $permissions, $user)
     {
-        return Scholars::with([
+        return Scholar::with([
             'schoolInfo' => fn ($q) => $q
                 ->select('id', 'scholar_id', 'campus_id')
                 ->with('campus:id,generated_name')
@@ -776,7 +776,7 @@ class SubmissionPages
 
     private function programFilter(SystemPermissions $permissions, $user)
     {
-        return Scholars::with('program:id,name')
+        return Scholar::with('program:id,name')
             ->when($permissions->shouldScopeToRegion($user), function ($query) use ($permissions, $user) {
                 $query->whereHas('schoolInfo.campus.address', fn ($address) => $address->where('region_code', $permissions->regionCodeFor($user)));
             })
@@ -792,7 +792,7 @@ class SubmissionPages
 
     private function scholarTypeFilter(SystemPermissions $permissions, $user)
     {
-        return Scholars::with('type:id,name')
+        return Scholar::with('type:id,name')
             ->when($permissions->shouldScopeToRegion($user), function ($query) use ($permissions, $user) {
                 $query->whereHas('schoolInfo.campus.address', fn ($address) => $address->where('region_code', $permissions->regionCodeFor($user)));
             })
@@ -868,7 +868,7 @@ class SubmissionPages
             });
     }
 
-    private function fullname(?Scholars $scholar): ?string
+    private function fullname(?Scholar $scholar): ?string
     {
         if (! $scholar) {
             return null;

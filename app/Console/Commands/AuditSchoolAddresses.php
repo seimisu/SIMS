@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Models\SchoolCampuses;
+use App\Models\Campus;
 use Illuminate\Console\Command;
 
 class AuditSchoolAddresses extends Command
@@ -14,7 +14,7 @@ class AuditSchoolAddresses extends Command
     public function handle(): int
     {
         $issues = 0;
-        SchoolCampuses::where('is_delete', false)
+        Campus::where('is_delete', false)
             ->with(['address.barangay.cityCode.provinceCode.regionCode'])
             ->chunkById(200, function ($campuses) use (&$issues) {
                 foreach ($campuses as $campus) {

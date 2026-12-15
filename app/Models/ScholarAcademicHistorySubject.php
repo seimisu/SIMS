@@ -37,6 +37,6 @@ class ScholarAcademicHistorySubject extends Model
 
     public function matchedSubject()
     {
-        return $this->belongsTo(SchoolCampusCourseCurriculumSubjects::class, 'matched_subject_id');
+        return $this->belongsTo(CurriculumSubject::class, 'matched_subject_id');
     }
 }

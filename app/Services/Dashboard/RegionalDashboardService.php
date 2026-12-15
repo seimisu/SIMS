@@ -2,14 +2,14 @@
 
 namespace App\Services\Dashboard;
 
-use App\Models\Batches;
-use App\Models\LocationRegions;
-use App\Models\ScholarProfiles;
-use App\Models\Scholars;
+use App\Models\PayrollBatch;
+use App\Models\Region;
+use App\Models\ScholarProfile;
+use App\Models\Scholar;
 use App\Models\ScholarTerm;
-use App\Models\SchoolCampusCourses;
-use App\Models\SchoolCampuses;
-use App\Models\studentLandbankRequest;
+use App\Models\CampusCourse;
+use App\Models\Campus;
+use App\Models\StudentLandbankRequest;
 use App\Models\StudentProfileRequest;
 use App\Support\SystemPermissions;
 use Carbon\Carbon;
@@ -30,7 +30,7 @@ class RegionalDashboardService
 
         $asOfDate = Carbon::createFromFormat('Y-m', $asOfMonth)->endOfMonth();
         $asOfYear = (int) $asOfDate->year;
-            $scholars = Scholars::with([
+            $scholars = Scholar::with([
                 'program:id,name',
                 'profile:sex,scholar_id',
                 'status:id,name',
@@ -49,7 +49,7 @@ class RegionalDashboardService
                 ->where('award_year', '<=', $asOfYear)
                 ->values();
             $payrollRegion = $permissions->agencyNameFor($user) ?? '';
-            $payrollBatches = Batches::with(['latestLog', 'term:id,name'])
+            $payrollBatches = PayrollBatch::with(['latestLog', 'term:id,name'])
                 ->whereNull('deleted_at')
                 ->where('region', $payrollRegion)
                 ->withCount('recipients')
@@ -120,7 +120,7 @@ class RegionalDashboardService
                 'profile' => StudentProfileRequest::where('status', 'pending')
                     ->whereIn('scholar_id', $regionalScholarIds)
                     ->count(),
-                'landbank' => studentLandbankRequest::where('status', 'pending')
+                'landbank' => StudentLandbankRequest::where('status', 'pending')
                     ->whereIn('scholar_id', $regionalScholarIds)
                     ->count(),
             ];
@@ -164,14 +164,14 @@ class RegionalDashboardService
 
             return Inertia::render('Web/dashboardPage', [
                 'dashboardType' => $permissions->dashboardType($user),
-                'campus_cnt' => SchoolCampuses::where('is_delete', false)
+                'campus_cnt' => Campus::where('is_delete', false)
                     ->when($permissions->shouldScopeToRegion($user), function ($q) use ($permissions, $user) {
                         $q->whereHas('address', fn ($address) => $address->where('region_code', $permissions->regionCodeFor($user)));
                     })->count(),
-                'campuses_details' => SchoolCampuses::where('is_delete', false)
+                'campuses_details' => Campus::where('is_delete', false)
                     ->when($permissions->shouldScopeToRegion($user), function ($q) use ($permissions, $user) {
                         $q->whereHas('address', fn ($address) => $address->where('region_code', $permissions->regionCodeFor($user)));
-                    })->exists() ? SchoolCampuses::select('id', 'generated_name', 'school_id', 'name')->where('is_delete', false)
+                    })->exists() ? Campus::select('id', 'generated_name', 'school_id', 'name')->where('is_delete', false)
                     ->when($permissions->shouldScopeToRegion($user), function ($q) use ($permissions, $user) {
                         $q->whereHas('address', fn ($address) => $address->where('region_code', $permissions->regionCodeFor($user)));
                     })
@@ -240,11 +240,11 @@ class RegionalDashboardService
                     'statusSummary' => $statusSummary,
                     'schoolDistribution' => $schoolDistribution,
                     'pendingSubmissions' => $pendingSubmissions,
-                    'activeCampuses' => SchoolCampuses::where('is_delete', false)
+                    'activeCampuses' => Campus::where('is_delete', false)
                         ->when($permissions->shouldScopeToRegion($user), function ($q) use ($permissions, $user) {
                             $q->whereHas('address', fn ($address) => $address->where('region_code', $permissions->regionCodeFor($user)));
                         })->count(),
-                    'campusesWithActiveTerm' => SchoolCampuses::where('is_delete', false)
+                    'campusesWithActiveTerm' => Campus::where('is_delete', false)
                         ->when($permissions->shouldScopeToRegion($user), function ($q) use ($permissions, $user) {
                             $q->whereHas('address', fn ($address) => $address->where('region_code', $permissions->regionCodeFor($user)));
                         })
@@ -270,7 +270,7 @@ class RegionalDashboardService
             ]);
     }
 
-    private function currentSchoolInfo(Scholars $scholar)
+    private function currentSchoolInfo(Scholar $scholar)
     {
         return $scholar->schoolInfo
             ->sortByDesc('id')

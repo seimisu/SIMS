@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\LocationRegionRequest;
-use App\Models\LocationRegions;
+use App\Models\Region;
 use App\References\LocationClass;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,7 +23,7 @@ class LocationRegionController extends Controller
     {
         $data = $request->validated();
 
-        $region = LocationRegions::firstOrCreate([
+        $region = Region::firstOrCreate([
             'code' => $data['code'],
             'is_delete' => false,
         ], [
@@ -43,7 +43,7 @@ class LocationRegionController extends Controller
     {
 
         $data = $request->validated();
-        $find = LocationRegions::findOrFail($id);
+        $find = Region::findOrFail($id);
 
         if ($type == 'form') {
             $find->update([
@@ -69,7 +69,7 @@ class LocationRegionController extends Controller
 
     function destroy(int $id)
     {
-        $find = LocationRegions::findOrFail($id);
+        $find = Region::findOrFail($id);
         $find->update([
             'is_delete' => true,
 

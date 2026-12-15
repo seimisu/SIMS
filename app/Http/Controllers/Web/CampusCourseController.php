@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\CampusCourseRequest;
-use App\Models\SchoolCampusCourses;
+use App\Models\CampusCourse;
 use Illuminate\Support\Facades\Auth;
 
 class CampusCourseController extends Controller
@@ -13,7 +13,7 @@ class CampusCourseController extends Controller
     {
         $data = $request->validated();
 
-        $check = SchoolCampusCourses::where('course_id', $data['course']['id'])
+        $check = CampusCourse::where('course_id', $data['course']['id'])
             ->where('campus_id', $data['campusId'])
             ->first();
         if ($check) {
@@ -29,7 +29,7 @@ class CampusCourseController extends Controller
                 'message' => 'Campus course successfully recreated.',
             ]);
         } else {
-            $course = SchoolCampusCourses::create([
+            $course = CampusCourse::create([
                 'years' => $data['years'],
                 'course_id' => $data['course']['id'],
                 'campus_id' => $data['campusId'],
@@ -49,7 +49,7 @@ class CampusCourseController extends Controller
     public function update(CampusCourseRequest $request, string $id, string $type)
     {
         $data = $request->validated();
-        $find = SchoolCampusCourses::whereHas('campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
+        $find = CampusCourse::whereHas('campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
 
         if ($type == 'form') {
 
@@ -96,7 +96,7 @@ class CampusCourseController extends Controller
     public function destroy(int $id)
     {
 
-        $find = SchoolCampusCourses::whereHas('campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
+        $find = CampusCourse::whereHas('campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
         $find->update([
             'is_delete' => true,
         ]);
@@ -108,7 +108,7 @@ class CampusCourseController extends Controller
         ]);
     }
 
-    private function syncSpecializations(SchoolCampusCourses $course, array $items): void
+    private function syncSpecializations(CampusCourse $course, array $items): void
     {
         $kept = [];
         foreach ($items as $item) {

@@ -2,14 +2,14 @@
 
 namespace App\Services\Academic;
 
-use App\Models\SchoolCampuses;
+use App\Models\Campus;
 use App\Support\GradingSystem;
 use Illuminate\Validation\ValidationException;
 
 class GradeRules
 {
     public function validate(
-        SchoolCampuses $campus,
+        Campus $campus,
         array $data,
         ?int $ignoreId = null,
         bool $candidateIsActive = true

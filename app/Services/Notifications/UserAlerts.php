@@ -2,10 +2,10 @@
 
 namespace App\Services\Notifications;
 
-use App\Models\ListAgencies;
-use App\Models\Scholars;
+use App\Models\Agency;
+use App\Models\Scholar;
 use App\Models\ScholarTerm;
-use App\Models\studentLandbankRequest;
+use App\Models\StudentLandbankRequest;
 use App\Models\StudentProfileRequest;
 use App\Models\User;
 use App\Notifications\UserAlert;
@@ -50,7 +50,7 @@ class UserAlerts
                 $request->id
             ));
 
-        studentLandbankRequest::with('scholar.schoolInfo.campus.address', 'scholar.profile')
+        StudentLandbankRequest::with('scholar.schoolInfo.campus.address', 'scholar.profile')
             ->where('status', 'pending')
             ->latest('updated_at')
             ->limit(50)
@@ -99,7 +99,7 @@ class UserAlerts
         $this->notifyUsers($users->values(), compact('type', 'title', 'message', 'url', 'sourceTable', 'sourceId'));
     }
 
-    private function notifyRegionalUsersForScholar(?Scholars $scholar, string $type, string $title, string $message, string $url, string $sourceTable, int|string $sourceId): void
+    private function notifyRegionalUsersForScholar(?Scholar $scholar, string $type, string $title, string $message, string $url, string $sourceTable, int|string $sourceId): void
     {
         $regionCode = $scholar?->schoolInfo
             ?->pluck('campus.address.region_code')
@@ -202,7 +202,7 @@ class UserAlerts
 
     private function regionalUsersForAgencyName(string $agencyName): EloquentCollection
     {
-        $agencyIds = ListAgencies::whereRaw('LOWER(name) = ?', [Str::lower($agencyName)])
+        $agencyIds = Agency::whereRaw('LOWER(name) = ?', [Str::lower($agencyName)])
             ->pluck('id');
 
         return User::with('profile.agency', 'role')
@@ -211,7 +211,7 @@ class UserAlerts
             ->get();
     }
 
-    private function scholarName(?Scholars $scholar): string
+    private function scholarName(?Scholar $scholar): string
     {
         return $scholar?->profile?->fullname
             ?? $scholar?->spas_no

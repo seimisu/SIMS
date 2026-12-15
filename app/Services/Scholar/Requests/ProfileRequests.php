@@ -2,12 +2,12 @@
 
 namespace App\Services\Scholar\Requests;
 
-use App\Models\ActivityLogs;
-use App\Models\LocationBarangays;
-use App\Models\LocationCity;
-use App\Models\LocationProvinces;
-use App\Models\LocationRegions;
-use App\Models\Scholars;
+use App\Models\ActivityLog;
+use App\Models\Barangay;
+use App\Models\City;
+use App\Models\Province;
+use App\Models\Region;
+use App\Models\Scholar;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -16,7 +16,7 @@ class ProfileRequests
 {
     public function decide(string $type, array $data): array
     {
-        $scholar = Scholars::where('spas_no', $data['spas_no'])->firstOrFail();
+        $scholar = Scholar::where('spas_no', $data['spas_no'])->firstOrFail();
         $request = $scholar->profileRequest()
             ->where('id', $data['request_id'] ?? null)
             ->first();
@@ -71,7 +71,7 @@ class ProfileRequests
         ];
     }
 
-    private function approve(Scholars $scholar, array $data): void
+    private function approve(Scholar $scholar, array $data): void
     {
         $profile = $scholar->profile;
         $address = $scholar->address;
@@ -135,7 +135,7 @@ class ProfileRequests
                 ]
             );
 
-            ActivityLogs::create([
+            ActivityLog::create([
                 'scholar_id' => $scholar->id,
                 'previous_data' => array_intersect_key($previous, $changes),
                 'changes_data' => $changes,
@@ -154,7 +154,7 @@ class ProfileRequests
             ]);
     }
 
-    private function reject(Scholars $scholar, array $data): void
+    private function reject(Scholar $scholar, array $data): void
     {
         $scholar->profileRequest()
             ->where('id', $data['request_id'] ?? null)
@@ -170,10 +170,10 @@ class ProfileRequests
     private function addressCodes(array $data): array
     {
         return [
-            'barangay_code' => isset($data['barangay']) ? LocationBarangays::firstWhere('name', $data['barangay'])?->code : null,
-            'municipality_code' => isset($data['municipality']) ? LocationCity::firstWhere('name', $data['municipality'])?->code : null,
-            'province_code' => isset($data['province']) ? LocationProvinces::firstWhere('name', $data['province'])?->code : null,
-            'region_code' => isset($data['region']) ? LocationRegions::firstWhere('region', $data['region'])?->code : null,
+            'barangay_code' => isset($data['barangay']) ? Barangay::firstWhere('name', $data['barangay'])?->code : null,
+            'municipality_code' => isset($data['municipality']) ? City::firstWhere('name', $data['municipality'])?->code : null,
+            'province_code' => isset($data['province']) ? Province::firstWhere('name', $data['province'])?->code : null,
+            'region_code' => isset($data['region']) ? Region::firstWhere('region', $data['region'])?->code : null,
         ];
     }
 

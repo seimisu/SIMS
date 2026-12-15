@@ -2,9 +2,9 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\Batches;
+use App\Models\PayrollBatch;
 use App\Models\ScholarTerm;
-use App\Models\studentLandbankRequest;
+use App\Models\StudentLandbankRequest;
 use App\Models\StudentProfileRequest;
 use App\References\ListClass;
 use App\Services\Notifications\UserAlerts;
@@ -132,7 +132,7 @@ class HandleInertiaRequests extends Middleware
         return [
             'grades' => ScholarTerm::where('verification_status', 'submitted')->count(),
             'profile' => StudentProfileRequest::where('status', 'pending')->count(),
-            'landbank' => studentLandbankRequest::where('status', 'pending')->count(),
+            'landbank' => StudentLandbankRequest::where('status', 'pending')->count(),
         ];
     }
 
@@ -146,22 +146,22 @@ class HandleInertiaRequests extends Middleware
         }
 
         if ($permissions->isRegionalRole($user)) {
-            return Batches::query()
+            return PayrollBatch::query()
                 ->whereIn('status', ['draft', 'rejected_payroll'])
                 ->when($permissions->agencyNameFor($user), fn ($query, $agency) => $query->where('region', $agency))
                 ->count();
         }
 
         if ($permissions->hasRole($user, 'scholarship staff')) {
-            return Batches::where('status', 'submitted_payroll')->count();
+            return PayrollBatch::where('status', 'submitted_payroll')->count();
         }
 
         if ($permissions->hasRole($user, 'scholarship coordinator')) {
-            return Batches::where('status', 'verified_payroll')->count();
+            return PayrollBatch::where('status', 'verified_payroll')->count();
         }
 
         if ($permissions->isAdministrator($user)) {
-            return Batches::whereIn('status', ['draft', 'rejected_payroll', 'submitted_payroll', 'verified_payroll'])->count();
+            return PayrollBatch::whereIn('status', ['draft', 'rejected_payroll', 'submitted_payroll', 'verified_payroll'])->count();
         }
 
         return 0;

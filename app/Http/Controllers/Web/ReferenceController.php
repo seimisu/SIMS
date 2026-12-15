@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\ReferenceRequest;
-use App\Models\ListReferences;
+use App\Models\Reference;
 use App\References\ListClass;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -32,7 +32,7 @@ class ReferenceController extends Controller
     {
         $data = $request->validated();
 
-        $reference = ListReferences::firstOrCreate([
+        $reference = Reference::firstOrCreate([
             'name' => $data['name'],
             'classification' => $data['class']['id'] ?? null,
             'type' => $data['typeReference']['id'] ?? null,
@@ -53,7 +53,7 @@ class ReferenceController extends Controller
     {
 
         $data = $request->validated();
-        $find = ListReferences::findOrFail($id);
+        $find = Reference::findOrFail($id);
 
         if ($type == 'form') {
             $find->update([
@@ -80,7 +80,7 @@ class ReferenceController extends Controller
 
     function destroy(int $id)
     {
-        $find = ListReferences::findOrFail($id);
+        $find = Reference::findOrFail($id);
         $find->update([
             'is_delete' => true,
         ]);

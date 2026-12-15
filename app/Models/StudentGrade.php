@@ -23,7 +23,7 @@ class StudentGrade extends Model
 
     public function grade()
     {
-        return $this->belongsTo(SchoolCampusGrades::class, 'grades_id');
+        return $this->belongsTo(CampusGrade::class, 'grades_id');
     }
 
 }

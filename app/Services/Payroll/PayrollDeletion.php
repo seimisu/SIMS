@@ -2,8 +2,8 @@
 
 namespace App\Services\Payroll;
 
-use App\Models\Batches;
-use App\Models\BatchRecipients;
+use App\Models\PayrollBatch;
+use App\Models\BatchRecipient;
 
 class PayrollDeletion
 {
@@ -12,7 +12,7 @@ class PayrollDeletion
         private readonly PayrollStatus $statuses
     ) {}
 
-    public function deleteBatch(Batches $batch): void
+    public function deleteBatch(PayrollBatch $batch): void
     {
         $batch->loadMissing('recipients.stipends', 'recipients.withhelds', 'recipients.allowances');
 
@@ -29,7 +29,7 @@ class PayrollDeletion
         $batch->delete();
     }
 
-    public function deleteRecipient(BatchRecipients $recipient): void
+    public function deleteRecipient(BatchRecipient $recipient): void
     {
         $batch = $recipient->batch;
 
@@ -53,7 +53,7 @@ class PayrollDeletion
         $recipient->delete();
     }
 
-    private function deleteRecipientFinancialRows(BatchRecipients $recipient): void
+    private function deleteRecipientFinancialRows(BatchRecipient $recipient): void
     {
         $recipient->stipends()->delete();
         $recipient->withhelds()->delete();

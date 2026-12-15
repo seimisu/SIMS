@@ -9,8 +9,8 @@ use App\Support\SystemPermissions;
 use Illuminate\Http\Request;
 use App\Support\ScholarPortalFiles;
 use App\Models\StudentProfileRequest;
-use App\Models\studentLandbankRequest;
-use App\Models\Scholars;
+use App\Models\StudentLandbankRequest;
+use App\Models\Scholar;
 use Illuminate\Support\Facades\Log;
 
 class ScholarPortalDocumentController extends Controller
@@ -68,7 +68,7 @@ class ScholarPortalDocumentController extends Controller
     public function landbankProof(Request $request, int|string $record, string $mode)
     {
         $this->requirePermission('landbank-requests.view');
-        $metadata = studentLandbankRequest::findOrFail($record);
+        $metadata = StudentLandbankRequest::findOrFail($record);
         $this->authorizeScholar($metadata->scholar_id);
 
         return app(ScholarPortalFiles::class)->send($metadata->uploaded_file, inline: $mode === 'preview');
@@ -93,11 +93,11 @@ class ScholarPortalDocumentController extends Controller
         abort_unless(app(SystemPermissions::class)->can(auth()->user(), $permission), 403);
     }
 
-    private function authorizeScholar(int|string $id): Scholars
+    private function authorizeScholar(int|string $id): Scholar
     {
         $permissions = app(SystemPermissions::class);
         $user = auth()->user();
-        $query = Scholars::whereKey($id);
+        $query = Scholar::whereKey($id);
         if ($permissions->shouldScopeToRegion($user)) {
             $region = $permissions->regionCodeFor($user);
             abort_unless($region, 403);

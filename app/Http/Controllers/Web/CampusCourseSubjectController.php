@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\SchoolCampusCourseSubjects;
+use App\Models\CourseSubject;
 
 class CampusCourseSubjectController extends Controller
 {
@@ -11,7 +11,7 @@ class CampusCourseSubjectController extends Controller
     {
 
         try {
-            $find = SchoolCampusCourseSubjects::whereHas('campusCourse.campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
+            $find = CourseSubject::whereHas('campusCourse.campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
         } catch (\Exception $e) {
             return redirect()->back()->with('flash', [
                 'status' => 'error',
@@ -20,7 +20,7 @@ class CampusCourseSubjectController extends Controller
             ]);
         }
 
-        $find = SchoolCampusCourseSubjects::whereHas('campusCourse.campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
+        $find = CourseSubject::whereHas('campusCourse.campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
         $find->update([
             'is_delete' => true,
         ]);

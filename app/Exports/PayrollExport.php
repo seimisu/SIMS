@@ -2,7 +2,7 @@
 
 namespace App\Exports;
 
-use App\Models\Batches;
+use App\Models\PayrollBatch;
 use Illuminate\Contracts\View\View;
 use Maatwebsite\Excel\Concerns\FromView;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
@@ -18,7 +18,7 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 class PayrollExport implements FromView, ShouldAutoSize, WithEvents, WithStyles
 {
     public function __construct(
-        private Batches $batch,
+        private PayrollBatch $batch,
         private array $rows,
         private array $preparedBy,
         private array $notedBy,

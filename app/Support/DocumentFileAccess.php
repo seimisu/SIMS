@@ -3,7 +3,7 @@
 namespace App\Support;
 
 use App\Models\Document;
-use App\Models\SchoolCampuses;
+use App\Models\Campus;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -21,7 +21,7 @@ class DocumentFileAccess
             if (! $region) {
                 return $query->whereRaw('1 = 0');
             }
-            $schools = SchoolCampuses::notDeleted()
+            $schools = Campus::notDeleted()
                 ->whereHas('address', fn ($address) => $address->where('region_code', $region))
                 ->pluck('id')->map(fn ($id) => (string) $id)->all();
 

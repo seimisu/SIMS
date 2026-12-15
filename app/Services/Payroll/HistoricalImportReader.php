@@ -2,7 +2,7 @@
 
 namespace App\Services\Payroll;
 
-use App\Models\ListReferences;
+use App\Models\Reference;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
@@ -73,7 +73,7 @@ class HistoricalImportReader
 
         $normalized = Str::lower(trim($term));
 
-        return ListReferences::where('is_active', true)
+        return Reference::where('is_active', true)
             ->where('is_delete', false)
             ->whereRaw("TRIM(type) = 'Term'")
             ->get()

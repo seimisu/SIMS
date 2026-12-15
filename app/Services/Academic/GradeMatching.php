@@ -2,8 +2,8 @@
 
 namespace App\Services\Academic;
 
-use App\Models\SchoolCampuses;
-use App\Models\SchoolCampusGrades;
+use App\Models\Campus;
+use App\Models\CampusGrade;
 use App\Support\GradingSystem;
 use Illuminate\Validation\ValidationException;
 
@@ -15,8 +15,8 @@ class GradeMatching
         bool $isIncomplete = false,
         bool $isDrop = false,
         bool $isWithdrawn = false
-    ): ?SchoolCampusGrades {
-        $campus = SchoolCampuses::with('grading:id,name')->findOrFail($campusId);
+    ): ?CampusGrade {
+        $campus = Campus::with('grading:id,name')->findOrFail($campusId);
 
         if (! in_array($campus->grading?->name, GradingSystem::SUPPORTED, true)) {
             throw ValidationException::withMessages([
@@ -30,7 +30,7 @@ class GradeMatching
             ]);
         }
 
-        $rules = SchoolCampusGrades::where('campus_id', $campusId)
+        $rules = CampusGrade::where('campus_id', $campusId)
             ->where('is_active', true)
             ->where('is_delete', false)
             ->get();
@@ -102,7 +102,7 @@ class GradeMatching
         return $matches->first();
     }
 
-    private function firstSpecialRule($rules, string $column, string $label): SchoolCampusGrades
+    private function firstSpecialRule($rules, string $column, string $label): CampusGrade
     {
         $matches = $rules->where($column, true)->values();
 

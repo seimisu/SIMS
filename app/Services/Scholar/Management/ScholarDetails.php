@@ -2,7 +2,7 @@
 
 namespace App\Services\Scholar\Management;
 
-use App\Models\Scholars;
+use App\Models\Scholar;
 use App\Models\StudentDocument;
 use App\Services\Academic\RecordEditRules;
 use App\Services\Payroll\StipendCredit;
@@ -151,9 +151,9 @@ class ScholarDetails
         ];
     }
 
-    private function query(int $id, SystemPermissions $permissions, $user): ?Scholars
+    private function query(int $id, SystemPermissions $permissions, $user): ?Scholar
     {
-        return Scholars::select(
+        return Scholar::select(
             'scholars.id',
             'scholars.spas_no',
             'scholars.status_id',
@@ -223,7 +223,7 @@ class ScholarDetails
             ->first();
     }
 
-    private function logs(Scholars $scholar, bool $academic)
+    private function logs(Scholar $scholar, bool $academic)
     {
         return $scholar->logs
             ->when($academic, fn ($logs) => $logs->where('request_type', 'academic'), fn ($logs) => $logs->where('request_type', '!=', 'academic'))
@@ -271,7 +271,7 @@ class ScholarDetails
         return false;
     }
 
-    private function termGrades(Scholars $scholar)
+    private function termGrades(Scholar $scholar)
     {
         $termIds = $scholar->termRecords->pluck('id');
         $standings = DB::connection('scholars')

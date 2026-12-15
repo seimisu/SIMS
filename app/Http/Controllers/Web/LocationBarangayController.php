@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\LocationBarangayRequest;
-use App\Models\LocationBarangays;
+use App\Models\Barangay;
 use App\References\LocationClass;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,7 +24,7 @@ class LocationBarangayController extends Controller
     {
         $data = $request->validated();
 
-        $barangay = LocationBarangays::firstOrCreate([
+        $barangay = Barangay::firstOrCreate([
             'code' => $data['code'],
             'is_delete' => false,
         ], [
@@ -45,7 +45,7 @@ class LocationBarangayController extends Controller
     {
 
         $data = $request->validated();
-        $find = LocationBarangays::findOrFail($id);
+        $find = Barangay::findOrFail($id);
 
         if ($type == 'form') {
             $find->update([
@@ -73,7 +73,7 @@ class LocationBarangayController extends Controller
     function destroy(
         int $id
     ) {
-        $find = LocationBarangays::findOrFail($id);
+        $find = Barangay::findOrFail($id);
         $find->update([
             'is_delete' => true,
         ]);

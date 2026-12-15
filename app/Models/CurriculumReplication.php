@@ -13,7 +13,7 @@ class CurriculumReplication extends Model
 
     public function curriculum()
     {
-        return $this->belongsTo(SchoolCampusCourseCurriculums::class, 'curriculum_id');
+        return $this->belongsTo(Curriculum::class, 'curriculum_id');
     }
 
     public function user()

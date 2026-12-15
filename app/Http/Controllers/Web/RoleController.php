@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\RoleRequest;
-use App\Models\ListPermission;
-use App\Models\ListRole;
+use App\Models\Permission;
+use App\Models\Role;
 use App\References\ListClass;
 use App\Support\SystemPermissions;
 use Illuminate\Http\Request;
@@ -19,7 +19,7 @@ class RoleController extends Controller
     {
         return Inertia::render('Web/rolePage', [
             'roles' => $reference->getRoles(true, $request->input('search')),
-            'permissionGroups' => ListPermission::where('is_active', true)
+            'permissionGroups' => Permission::where('is_active', true)
                 ->orderBy('group_name')
                 ->orderBy('label')
                 ->get(['id', 'name', 'label', 'group_name', 'description'])
@@ -33,7 +33,7 @@ class RoleController extends Controller
 
         $data = $request->validated();
 
-        $role = ListRole::firstOrCreate([
+        $role = Role::firstOrCreate([
             'slug'          => $data['slug'],
             'is_delete'     => false,
         ], [
@@ -55,7 +55,7 @@ class RoleController extends Controller
     {
 
         $data = $request->validated();
-        $find = ListRole::findOrFail($id);
+        $find = Role::findOrFail($id);
 
         if ($type == 'form') {
 
@@ -90,7 +90,7 @@ class RoleController extends Controller
 
     function destroy(int $id)
     {
-        $find = ListRole::findOrFail($id);
+        $find = Role::findOrFail($id);
         $find->update([
             'is_delete' => true,
 

@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\CampusGradeRequest;
-use App\Models\SchoolCampuses;
-use App\Models\SchoolCampusGrades;
+use App\Models\Campus;
+use App\Models\CampusGrade;
 use App\Services\Academic\GradeRules;
 use Illuminate\Support\Facades\Auth;
 
@@ -14,10 +14,10 @@ class CampusGradeController extends Controller
     public function store(CampusGradeRequest $request, GradeRules $validator)
     {
         $data = $request->validated();
-        $campus = SchoolCampuses::notDeleted()->with('grading:id,name')->findOrFail($data['campusId']);
+        $campus = Campus::notDeleted()->with('grading:id,name')->findOrFail($data['campusId']);
         $validator->validate($campus, $data);
 
-        $grade = SchoolCampusGrades::firstOrCreate([
+        $grade = CampusGrade::firstOrCreate([
             'campus_id' => $data['campusId'],
             'grade' => $data['grade'],
             'is_delete' => false,
@@ -41,10 +41,10 @@ class CampusGradeController extends Controller
     public function update(CampusGradeRequest $request, string $id, string $type, GradeRules $validator)
     {
         $data = $request->validated();
-        $find = SchoolCampusGrades::whereHas('campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
+        $find = CampusGrade::whereHas('campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
 
         if ($type == 'form') {
-            $campus = SchoolCampuses::notDeleted()->with('grading:id,name')->findOrFail($find->campus_id);
+            $campus = Campus::notDeleted()->with('grading:id,name')->findOrFail($find->campus_id);
             $validator->validate($campus, $data, $find->id, (bool) $find->is_active);
 
             $find->update([
@@ -59,7 +59,7 @@ class CampusGradeController extends Controller
             ]);
         } else {
             if ($data['isActive']) {
-                $campus = SchoolCampuses::notDeleted()->with('grading:id,name')->findOrFail($find->campus_id);
+                $campus = Campus::notDeleted()->with('grading:id,name')->findOrFail($find->campus_id);
                 $validator->validate($campus, [
                     'lower' => $find->lower,
                     'upper' => $find->upper,
@@ -85,7 +85,7 @@ class CampusGradeController extends Controller
     public function destroy(int $id)
     {
 
-        $find = SchoolCampusGrades::whereHas('campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
+        $find = CampusGrade::whereHas('campus', fn ($campus) => $campus->notDeleted())->findOrFail($id);
         $find->update([
             'is_delete' => true,
         ]);

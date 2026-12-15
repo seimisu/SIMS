@@ -2,8 +2,8 @@
 
 namespace App\Support;
 
-use App\Models\ListPermission;
-use App\Models\ListPermissionRoute;
+use App\Models\Permission;
+use App\Models\PermissionRoute;
 use App\Models\User;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -474,7 +474,7 @@ class SystemPermissions
         }
 
         if ($routeName && $this->hasPermissionRouteTables()) {
-            $permission = ListPermissionRoute::query()
+            $permission = PermissionRoute::query()
                 ->where('route_name', $routeName)
                 ->whereHas('permission', fn ($query) => $query->where('is_active', true))
                 ->with('permission:id,name')
@@ -586,7 +586,7 @@ class SystemPermissions
         }
 
         if ($this->hasPermissionTables()) {
-            return $this->allPermissionNames = ListPermission::where('is_active', true)
+            return $this->allPermissionNames = Permission::where('is_active', true)
                 ->pluck('name')
                 ->values()
                 ->all();
