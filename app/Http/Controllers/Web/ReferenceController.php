@@ -5,14 +5,14 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\ReferenceRequest;
 use App\Models\Reference;
-use App\References\ListClass;
+use App\Services\ReferenceLists;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
 class ReferenceController extends Controller
 {
-    public function index(ListClass $ref, Request $request)
+    public function index(ReferenceLists $ref, Request $request)
     {
         return Inertia::render('Web/referencePage', [
             'references' => $ref->getRefs(

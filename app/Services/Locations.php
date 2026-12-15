@@ -1,6 +1,6 @@
 <?php
 
-namespace App\References;
+namespace App\Services;
 
 use App\Models\Barangay;
 use App\Models\City;
@@ -9,7 +9,7 @@ use App\Models\Region;
 use App\Services\Access\UserPermissions;
 use Illuminate\Support\Facades\Auth;
 
-class LocationClass
+class Locations
 {
     public function get_regions(bool $main, $search = null)
     {

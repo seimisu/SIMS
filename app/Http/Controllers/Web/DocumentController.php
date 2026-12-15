@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\Reference;
-use App\Rules\LibraryDocument;
-use App\Rules\UniqueEntryName;
+use App\Rules\LibraryFile;
+use App\Rules\UniqueName;
 use App\Services\Notifications\UserAlerts;
 use App\Services\Library\LibraryAccess;
 use App\Services\Library\DocumentAccess;
@@ -202,7 +202,7 @@ class DocumentController extends Controller
     public function storeCategory(Request $request)
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255', new UniqueEntryName('document_categories')],
+            'name' => ['required', 'string', 'max:255', new UniqueName('document_categories')],
             'description' => ['nullable', 'string', 'max:200'],
             'is_active' => ['boolean'],
         ]);
@@ -224,7 +224,7 @@ class DocumentController extends Controller
     public function updateCategory(Request $request, DocumentCategory $category)
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255', new UniqueEntryName('document_categories', $category->id)],
+            'name' => ['required', 'string', 'max:255', new UniqueName('document_categories', $category->id)],
             'description' => ['nullable', 'string', 'max:200'],
             'is_active' => ['boolean'],
         ]);
@@ -311,7 +311,7 @@ class DocumentController extends Controller
             'category_id' => ['nullable', 'exists:document_categories,id'],
             'is_active' => ['boolean'],
             'publish_now' => ['boolean'],
-            'file' => ['bail', $document ? 'nullable' : 'required', 'file', 'max:20480', new LibraryDocument],
+            'file' => ['bail', $document ? 'nullable' : 'required', 'file', 'max:20480', new LibraryFile],
             'targets' => ['required', 'array', 'min:1'],
             'targets.*.target_type' => ['required', Rule::in(['all', 'region', 'scholarship_program', 'program', 'school'])],
             'targets.*.target_id' => ['nullable', 'string', 'max:255'],

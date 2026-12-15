@@ -5,19 +5,20 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\RouteRequest;
 use App\Models\NavigationItem;
-use App\References\ListClass;
+use App\Services\ReferenceLists;
+use App\Services\Navigation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
 class RouteController extends Controller
 {
-    function index(ListClass $reference, Request $request)
+    function index(ReferenceLists $reference, Request $request)
     {
 
         return Inertia::render('Web/routePage', [
-            'routes' => $reference->getMenu('', $request->input('search')),
-            'routeOption' => $reference->getMenu('option'),
+            'routes' => app(Navigation::class)->getMenu('', $request->input('search')),
+            'routeOption' => app(Navigation::class)->getMenu('option'),
             'roleOption' => $reference->getRoles(false)
         ]);
     }

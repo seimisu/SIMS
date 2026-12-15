@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Web;
 
-use App\Rules\UniqueEntryName;
+use App\Rules\UniqueName;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -39,7 +39,7 @@ class CourseRequest extends FormRequest
                     'name' => [
                         'required',
                         'string',
-                        new UniqueEntryName('courses', $this->route('id')),
+                        new UniqueName('courses', $this->route('id')),
                     ],
                     'field' => ['required'],
                     'abbreviation' => ['required', 'string'],

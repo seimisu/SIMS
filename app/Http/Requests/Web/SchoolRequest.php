@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Web;
 
 use App\Models\Barangay;
-use App\Rules\UniqueEntryName;
+use App\Rules\UniqueName;
 use App\Services\Academic\GradingSystem;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -39,7 +39,7 @@ class SchoolRequest extends FormRequest
                 break;
             default:
                 return [
-                    'name' => ['required', 'string', new UniqueEntryName('schools', $this->route('id'))],
+                    'name' => ['required', 'string', new UniqueName('schools', $this->route('id'))],
                     'abbreviation' => ['required', 'string'],
                     'class' => ['required', 'array'],
                     'class.id' => ['required', 'integer', Rule::exists('list_references', 'id')->where('classification', 'Class')],

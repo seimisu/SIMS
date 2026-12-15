@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Agency;
 use App\Models\User;
-use App\Rules\PhilippineMobileNumber;
+use App\Rules\PhMobile;
 use App\Services\Profile\TwoFactoryAuthenticatorQR;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -81,7 +81,7 @@ class UserProfileController extends Controller
 
             'phone' => [
                 'nullable',
-                new PhilippineMobileNumber,
+                new PhMobile,
             ],
 
             'position' => [

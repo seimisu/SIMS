@@ -5,14 +5,14 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\StatusRequest;
 use App\Models\Status;
-use App\References\ListClass;
+use App\Services\ReferenceLists;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
 class StatusController extends Controller
 {
-    public function index(ListClass $ref, Request $request)
+    public function index(ReferenceLists $ref, Request $request)
     {
         return Inertia::render('Web/scholarStatusPage', [
             'status'         => $ref->getStatuses(true, $request->input('search')),

@@ -9,30 +9,32 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class OtpRequestMail extends Mailable
+class UserWelcome extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public $otp;
-    public $firstname;
+
+    public $user;
+    public $activation;
 
     /**
      * Create a new message instance.
      */
-    public function __construct($otp, $firstname)
+    public function __construct($user, $activation)
     {
-        $this->otp = $otp;
-        $this->firstname = $firstname;
+        $this->user = $user;
+        $this->activation = $activation;
     }
-
 
     public function build()
     {
-        return $this->subject('SIMS One-Time Password Verification')
-            ->view(('otpMail'))
+        $url = rtrim(config('app.url'), '/').'/activate/'.$this->activation;
+
+        return $this->subject('Welcome to SIMS')
+            ->view(('UserMail'))
             ->with([
-                'otp' => $this->otp,
-                'firstname' => $this->firstname,
+                'user' => $this->user,
+                'url' => $url,
             ]);
     }
 }

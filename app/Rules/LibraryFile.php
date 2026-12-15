@@ -10,7 +10,7 @@ use PhpOffice\PhpSpreadsheet\Reader\Xls;
 use Throwable;
 use ZipArchive;
 
-class LibraryDocument implements ValidationRule
+class LibraryFile implements ValidationRule
 {
     private const TYPES = [
         'pdf' => ['application/pdf'],

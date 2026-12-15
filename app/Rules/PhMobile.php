@@ -5,7 +5,7 @@ namespace App\Rules;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
-class PhilippineMobileNumber implements ValidationRule
+class PhMobile implements ValidationRule
 {
     // Validate whitespace-only input too, while still allowing an omitted number.
     public bool $implicit = true;

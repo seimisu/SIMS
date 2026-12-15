@@ -6,7 +6,7 @@ use App\Models\PayrollBatch;
 use App\Models\ScholarTerm;
 use App\Models\StudentLandbankRequest;
 use App\Models\StudentProfileRequest;
-use App\References\ListClass;
+use App\Services\Navigation;
 use App\Services\Notifications\UserAlerts;
 use App\Services\Access\UserPermissions;
 use Carbon\Carbon;
@@ -27,7 +27,7 @@ class HandleInertiaRequests extends Middleware
     protected $rootView = 'app';
     protected $menu;
 
-    public function __construct(ListClass $menu)
+    public function __construct(Navigation $menu)
     {
         $this->menu = $menu;
     }

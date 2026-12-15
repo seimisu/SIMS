@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\References\LocationClass;
+use App\Services\Locations;
 use App\Services\Scholar\Management\ActivationEmail;
 use App\Services\Scholar\Management\ScholarDetails;
 use App\Services\Scholar\Management\ScholarList;
@@ -21,7 +21,7 @@ use Vinkla\Hashids\Facades\Hashids;
 
 class ScholarManagementController extends Controller
 {
-    public function index(Request $request, LocationClass $location)
+    public function index(Request $request, Locations $location)
     {
         $permissions = app(UserPermissions::class);
         $user = Auth::user();

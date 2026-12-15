@@ -8,7 +8,7 @@ use App\Models\Course;
 use App\Models\Campus;
 use App\Models\User;
 use App\Notifications\SchoolUpdated;
-use App\References\ListClass;
+use App\Services\ReferenceLists;
 use App\Services\Academic\GradeRules;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -20,7 +20,7 @@ use Vinkla\Hashids\Facades\Hashids;
 
 class SchoolCoordinatorController extends Controller
 {
-    public function index(Request $request, ListClass $ref)
+    public function index(Request $request, ReferenceLists $ref)
     {
         $campus_id = Auth::user()->school_id;
         $campus = Campus::notDeleted()->select('id', 'school_id', 'generated_name', 'grading_id', 'term_id')->findOrFail($campus_id);

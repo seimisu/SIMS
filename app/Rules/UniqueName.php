@@ -6,7 +6,7 @@ use App\Support\DuplicateNames;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
-class UniqueEntryName implements ValidationRule
+class UniqueName implements ValidationRule
 {
     public function __construct(
         private string $area,

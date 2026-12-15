@@ -5,14 +5,14 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\LocationRegionRequest;
 use App\Models\Region;
-use App\References\LocationClass;
+use App\Services\Locations;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
 class LocationRegionController extends Controller
 {
-    public function index(LocationClass $ref, Request $request)
+    public function index(Locations $ref, Request $request)
     {
         return Inertia::render('Web/locationRegionPage', [
             'region' => $ref->get_regions(true, $request->input('search'))

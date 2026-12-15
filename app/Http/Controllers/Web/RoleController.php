@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\RoleRequest;
 use App\Models\Permission;
 use App\Models\Role;
-use App\References\ListClass;
+use App\Services\ReferenceLists;
 use App\Services\Access\UserPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,7 +15,7 @@ use Inertia\Inertia;
 
 class RoleController extends Controller
 {
-    function index(ListClass $reference, Request $request)
+    function index(ReferenceLists $reference, Request $request)
     {
         return Inertia::render('Web/rolePage', [
             'roles' => $reference->getRoles(true, $request->input('search')),

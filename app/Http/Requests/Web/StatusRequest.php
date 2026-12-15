@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Web;
 
-use App\Rules\UniqueEntryName;
+use App\Rules\UniqueName;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -45,7 +45,7 @@ class StatusRequest extends FormRequest
                 break;
             default:
                 return [
-                    'name' => ['required', 'string', new UniqueEntryName('statuses', $this->route('id'), ['type' => $this->input('type')])],
+                    'name' => ['required', 'string', new UniqueName('statuses', $this->route('id'), ['type' => $this->input('type')])],
                     'type' => ['required', 'string'],
                     'icon' => ['nullable'],
                     'color' => ['required'],

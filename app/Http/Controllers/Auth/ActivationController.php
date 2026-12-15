@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ActivationRequest;
 use App\Models\Campus;
 use App\Models\User;
-use App\References\ListClass;
+use App\Services\ReferenceLists;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -16,7 +16,7 @@ class ActivationController extends Controller
 {
     public $agencyOption;
 
-    public function __construct(ListClass $ref)
+    public function __construct(ReferenceLists $ref)
     {
         $this->agencyOption = $ref->getAgencies(false);
     }

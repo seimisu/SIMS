@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\ScholarRequest;
-use App\Imports\CheckScholarImport;
+use App\Imports\ScholarSheetReader;
 use App\Imports\ScholarImport;
 use App\Models\ActivityLog;
 use App\Models\Program;
@@ -26,7 +26,7 @@ use App\Models\Campus;
 use App\Models\User;
 use App\Notifications\ScholarFilesUploaded;
 use App\Notifications\ScholarFilesReviewed;
-use App\References\LocationClass;
+use App\Services\Locations;
 use App\Services\Academic\RecordEditRules;
 use App\Services\Academic\GradeMatching;
 use App\Support\RepeatGuard;
@@ -55,7 +55,7 @@ use function Symfony\Component\Clock\now;
 
 class ScholarReviewController extends Controller
 {
-    public function index(Request $request, LocationClass $location)
+    public function index(Request $request, Locations $location)
     {
         $selectedFileId = $request->input('id') ? (Hashids::decode($request->input('id'))[0] ?? 0) : 0;
 
@@ -211,7 +211,7 @@ class ScholarReviewController extends Controller
                 ]);
             }
 
-            $import = new CheckScholarImport;
+            $import = new ScholarSheetReader;
             $filename = Str::random(12).'.'.$file->getClientOriginalExtension();
             $path = $file->storeAs('imports/scholars', $filename, 'sensitive');
             Excel::import($import, Storage::disk('sensitive')->path($path));

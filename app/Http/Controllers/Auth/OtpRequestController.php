@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\OtpRequest;
-use App\Mail\OtpRequestMail;
+use App\Mail\OtpCode;
 use App\Models\OtpRequest as OtpRecord;
 use App\Models\User;
 use App\Support\RepeatGuard;
@@ -33,7 +33,7 @@ class OtpRequestController extends Controller
             ]);
 
 
-            RepeatGuard::forSeconds("otp-email:{$user->id}", 30, fn () => Mail::to($user->email)->send(new OtpRequestMail($genToken, $user->profile->fullname)));
+            RepeatGuard::forSeconds("otp-email:{$user->id}", 30, fn () => Mail::to($user->email)->send(new OtpCode($genToken, $user->profile->fullname)));
 
             return back()->with('flash', [
                 'message' => 'We sent an OTP to your email.',
@@ -49,7 +49,7 @@ class OtpRequestController extends Controller
                 'expires_at' => now()->addMinutes(2 * $otp->attempts),
             ]);
 
-            Mail::to($user->email)->send(new OtpRequestMail($genToken, $user->profile->fullname));
+            Mail::to($user->email)->send(new OtpCode($genToken, $user->profile->fullname));
         });
 
         return back()->with('flash', [

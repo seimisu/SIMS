@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Web;
 
-use App\Rules\UniqueEntryName;
+use App\Rules\UniqueName;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -34,8 +34,8 @@ class RoleRequest extends FormRequest
             ];
         } else {
             return [
-                'name' => ['required', 'string', new UniqueEntryName('roles', $this->route('id'))],
-                'slug' => ['required', 'string', new UniqueEntryName('role_slugs', $this->route('id'))],
+                'name' => ['required', 'string', new UniqueName('roles', $this->route('id'))],
+                'slug' => ['required', 'string', new UniqueName('role_slugs', $this->route('id'))],
                 'description' => ['required', 'string', 'max:200'],
                 'isLock' => ['boolean'],
 

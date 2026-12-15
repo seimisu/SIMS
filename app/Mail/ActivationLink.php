@@ -10,7 +10,7 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class activationLinkMail extends Mailable
+class ActivationLink extends Mailable
 {
     use Queueable, SerializesModels;
 

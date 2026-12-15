@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Web;
 
-use App\Rules\UniqueEntryName;
+use App\Rules\UniqueName;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -31,13 +31,13 @@ class RouteRequest extends FormRequest
         } else {
             return [
                 'role' => ['required'],
-                'label' => ['required', 'string', new UniqueEntryName('navigation', $this->route('id'), [
+                'label' => ['required', 'string', new UniqueName('navigation', $this->route('id'), [
                     'main_id' => $this->boolean('isSubmenu') ? $this->input('submenu.id') : null,
                 ])],
                 'slug' => [
                     'required',
                     'string',
-                    new UniqueEntryName('navigation_slugs', $this->route('id')),
+                    new UniqueName('navigation_slugs', $this->route('id')),
                 ],
                 'icon' => ['required'],
                 'route' => ['nullable'],

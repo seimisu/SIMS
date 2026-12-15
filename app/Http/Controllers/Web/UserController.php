@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\UserRequest;
-use App\Mail\UserCreatedMail;
+use App\Mail\UserWelcome;
 use App\Models\Campus;
 use App\Models\User;
-use App\References\ListClass;
+use App\Services\ReferenceLists;
 use App\Support\RepeatGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -16,7 +16,7 @@ use Inertia\Inertia;
 
 class UserController extends Controller
 {
-    public function index(Request $request, ListClass $reference)
+    public function index(Request $request, ReferenceLists $reference)
     {
         $user = User::where('is_delete', false)
             ->when($request->input('search'), function ($query) {
@@ -81,7 +81,7 @@ class UserController extends Controller
             'agency_id' => $data['agency']['id'] ?? null,
         ]);
 
-        RepeatGuard::forSeconds("activation-email:{$user->id}", 60, fn () => Mail::to($data['email'])->send(new UserCreatedMail($user, $activation)));
+        RepeatGuard::forSeconds("activation-email:{$user->id}", 60, fn () => Mail::to($data['email'])->send(new UserWelcome($user, $activation)));
 
         return redirect()->back()->with('flash', [
             'status' => 'success',
@@ -108,7 +108,7 @@ class UserController extends Controller
                 'activation_token' => $activation,
             ]);
 
-            Mail::to($user->email)->send(new UserCreatedMail($user, $activation));
+            Mail::to($user->email)->send(new UserWelcome($user, $activation));
         });
 
         if (! $sent) {

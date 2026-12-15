@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Web;
 
-use App\Rules\UniqueEntryName;
+use App\Rules\UniqueName;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -37,7 +37,7 @@ class ProgramRequest extends FormRequest
                 break;
             default:
                 return [
-                    'name' => ['required', 'string', 'max:255', new UniqueEntryName('programs', $this->route('id'), [
+                    'name' => ['required', 'string', 'max:255', new UniqueName('programs', $this->route('id'), [
                         'program_id' => $this->input('scholarship.id'),
                         'type_id' => $this->input('type.id'),
                     ])],

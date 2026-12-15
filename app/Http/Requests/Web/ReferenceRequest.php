@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Web;
 
-use App\Rules\UniqueEntryName;
+use App\Rules\UniqueName;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -37,7 +37,7 @@ class ReferenceRequest extends FormRequest
                 break;
             default:
                 return [
-                    'name' => ['required', 'string', new UniqueEntryName('references', $this->route('id'), [
+                    'name' => ['required', 'string', new UniqueName('references', $this->route('id'), [
                         'classification' => $this->input('class.id'),
                         'type' => $this->input('typeReference.id'),
                     ])],

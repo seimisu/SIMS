@@ -5,14 +5,14 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\LocationProvinceRequest;
 use App\Models\Province;
-use App\References\LocationClass;
+use App\Services\Locations;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
 class LocationProvinceController extends Controller
 {
-    public function index(LocationClass $ref, Request $request)
+    public function index(Locations $ref, Request $request)
     {
         return Inertia::render('Web/locationProvincePage', [
             'provinces'         => $ref->get_provinces(true, $request->input('search')),

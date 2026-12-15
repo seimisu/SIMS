@@ -9,8 +9,10 @@ use App\Models\City;
 use App\Models\Curriculum;
 use App\Models\Campus;
 use App\Models\School;
-use App\References\ListClass;
-use App\References\LocationClass;
+use App\Services\ReferenceLists;
+use App\Services\Academic\CourseLists;
+use App\Services\School\SchoolLists;
+use App\Services\Locations;
 use App\Services\Notifications\UserAlerts;
 use App\Services\Academic\GradingSystem;
 use App\Services\Access\UserPermissions;
@@ -24,7 +26,7 @@ use Vinkla\Hashids\Facades\Hashids;
 
 class SchoolController extends Controller
 {
-    public function index(ListClass $ref, Request $request, LocationClass $location)
+    public function index(ReferenceLists $ref, Request $request, Locations $location)
     {
         $permissions = app(UserPermissions::class);
         $user = Auth::user();
@@ -48,7 +50,7 @@ class SchoolController extends Controller
 
         return Inertia::render('Web/schoolPage', [
             // table shool
-            'universities' => fn () => $ref->getSchools('table', $request->input('search')),
+            'universities' => fn () => app(SchoolLists::class)->getSchools('table', $request->input('search')),
             // option ref
             'classOption' => fn () => $ref->getRefs('option', null, null, 'Class'),
             'classificationOption' => fn () => $ref->getRefs('option', null, null, 'Term Type'),
@@ -56,7 +58,7 @@ class SchoolController extends Controller
             'gradingOption' => fn () => collect($ref->getRefs('option', null, null, 'Grading System'))
                 ->filter(fn ($option) => in_array($option['name'] ?? null, GradingSystem::SUPPORTED, true))
                 ->values(),
-            'courseOption' => fn () => $ref->getCourses('option'),
+            'courseOption' => fn () => app(CourseLists::class)->getCourses('option'),
             'subClassOption' => fn () => $ref->getRefs('option', null, 'Subject', null),
             'semesterOption' => fn () => request('semesterType')
                 ? $ref->getRefs('option', null, null, request('semesterType'))
