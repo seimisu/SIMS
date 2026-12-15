@@ -1,11 +1,19 @@
 <template>
     <Head title="Financial Assistance" />
     <AuthLayout>
-        <div class="financial-assistance-page flex h-full min-h-0 w-full flex-col gap-4 overflow-hidden text-slate-800 dark:text-gray-100">
-            <div class="shrink-0 border-b border-slate-200 pb-4 dark:border-gray-700">
-                <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+        <div
+            class="financial-assistance-page flex h-full min-h-0 w-full flex-col gap-4 overflow-hidden text-slate-800 dark:text-gray-100"
+        >
+            <div
+                class="shrink-0 border-b border-slate-200 pb-4 dark:border-gray-700"
+            >
+                <div
+                    class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between"
+                >
                     <div class="flex min-w-0 items-start gap-3">
-                        <div class="flex size-10 shrink-0 items-center justify-center rounded-md bg-blue-600 text-white shadow-sm dark:bg-blue-500">
+                        <div
+                            class="flex size-10 shrink-0 items-center justify-center rounded-md bg-blue-600 text-white shadow-sm dark:bg-blue-500"
+                        >
                             <IconBuildingBank :size="21" stroke-width="1.8" />
                         </div>
                         <HeaderModule
@@ -43,7 +51,10 @@
                     @paginate="loadPage"
                 >
                     <template #header>
-                        <ManagementFilterBar v-model="searchInput" search-placeholder="Search payroll or region">
+                        <ManagementFilterBar
+                            v-model="searchInput"
+                            search-placeholder="Search payroll or region"
+                        >
                             <SelectInput
                                 v-model="filterRegion"
                                 :options="page.props.agencyOption ?? []"
@@ -90,14 +101,24 @@
                     <Column header="File Name">
                         <template #body="props">
                             <div class="flex min-w-64 items-center gap-3 py-1">
-                                <div class="flex size-8 shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-50 text-slate-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300">
-                                    <IconFileInvoice size="18" stroke-width="1.6" />
+                                <div
+                                    class="flex size-8 shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-50 text-slate-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300"
+                                >
+                                    <IconFileInvoice
+                                        size="18"
+                                        stroke-width="1.6"
+                                    />
                                 </div>
                                 <div class="min-w-0">
-                                    <div class="truncate text-sm font-semibold text-slate-800 dark:text-gray-100">
+                                    <div
+                                        class="truncate text-sm font-semibold text-slate-800 dark:text-gray-100"
+                                    >
                                         {{ props.data.name }}
                                     </div>
-                                    <div v-if="props.data.is_historical" class="mt-0.5 text-[11px] font-medium text-violet-600 dark:text-violet-300">
+                                    <div
+                                        v-if="props.data.is_historical"
+                                        class="mt-0.5 text-[11px] font-medium text-violet-600 dark:text-violet-300"
+                                    >
                                         Historical record
                                     </div>
                                 </div>
@@ -108,16 +129,24 @@
                     <Column header="Sem & AY">
                         <template #body="props">
                             <div class="min-w-44 text-sm">
-                                <span class="font-medium">{{ props.data.term }}</span>
-                                <span class="text-slate-400 dark:text-gray-500"> / </span>
+                                <span class="font-medium">{{
+                                    props.data.term
+                                }}</span>
+                                <span class="text-slate-400 dark:text-gray-500">
+                                    /
+                                </span>
                                 <span>{{ props.data.sy }}</span>
                             </div>
                         </template>
                     </Column>
                     <Column header="No. of Scholars">
                         <template #body="props">
-                            <div class="text-left font-semibold text-slate-700 dark:text-gray-200">
-                                {{ props.data.scholars_count ?? 0 }}/{{ props.data.scholars_limit ?? 300 }}
+                            <div
+                                class="text-left font-semibold text-slate-700 dark:text-gray-200"
+                            >
+                                {{ props.data.scholars_count ?? 0 }}/{{
+                                    props.data.scholars_limit ?? 300
+                                }}
                             </div>
                         </template>
                     </Column>
@@ -126,13 +155,19 @@
                             <div class="flex justify-start">
                                 <div
                                     :class="[
-                                        batchStatusMeta(props.data.status).class,
+                                        batchStatusMeta(props.data.status)
+                                            .class,
                                         'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium',
                                     ]"
                                 >
-                                    <span class="size-1.5 rounded-full bg-current opacity-80"></span>
+                                    <span
+                                        class="size-1.5 rounded-full bg-current opacity-80"
+                                    ></span>
                                     <div class="text-[11px]">
-                                        {{ batchStatusMeta(props.data.status).label }}
+                                        {{
+                                            batchStatusMeta(props.data.status)
+                                                .label
+                                        }}
                                     </div>
                                 </div>
                             </div>
@@ -143,13 +178,22 @@
                             <button
                                 type="button"
                                 class="inline-flex min-w-16 items-center justify-center gap-1.5 rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:hover:border-blue-800 dark:hover:bg-blue-900/30 dark:hover:text-blue-300"
-                                :class="{ 'cursor-not-allowed opacity-60': !hasMonthlyCredits(props.data) }"
+                                :class="{
+                                    'cursor-not-allowed opacity-60':
+                                        !hasMonthlyCredits(props.data),
+                                }"
                                 :disabled="!hasMonthlyCredits(props.data)"
-                                v-tooltip.top="hasMonthlyCredits(props.data) ? 'View monthly deposit' : 'No monthly deposit yet'"
+                                v-tooltip.top="
+                                    hasMonthlyCredits(props.data)
+                                        ? 'View monthly deposit'
+                                        : 'No monthly deposit yet'
+                                "
                                 @click.stop="openCreditDialog(props.data)"
                             >
                                 <IconChecks size="16" stroke-width="1.7" />
-                                {{ props.data.credit_summary?.credited ?? 0 }}/{{ props.data.credit_summary?.total ?? 5 }}
+                                {{
+                                    props.data.credit_summary?.credited ?? 0
+                                }}/{{ props.data.credit_summary?.total ?? 5 }}
                             </button>
                         </template>
                     </Column>
@@ -162,7 +206,9 @@
                                     size="small"
                                     severity="secondary"
                                     v-tooltip.top="'Actions'"
-                                    @click.stop="toggleActionMenu($event, props.data)"
+                                    @click.stop="
+                                        toggleActionMenu($event, props.data)
+                                    "
                                 >
                                     <IconDotsVertical size="20" />
                                 </Button>
@@ -186,7 +232,9 @@
                         <a
                             v-ripple
                             class="flex items-center gap-2"
-                            :class="{ 'pointer-events-none opacity-50': item.disabled }"
+                            :class="{
+                                'pointer-events-none opacity-50': item.disabled,
+                            }"
                             v-bind="itemProps.action"
                         >
                             <component
@@ -211,17 +259,28 @@
         :pt="{
             root: '!bg-white !text-slate-800 dark:!bg-gray-900 dark:!text-gray-100',
             header: 'border-b-1 !bg-white border-gray-300 border-dashed !text-slate-800 dark:!border-gray-700 dark:!bg-gray-900 dark:!text-gray-100',
-            content: '!p-3 !bg-white !text-slate-800 dark:!bg-gray-900 dark:!text-gray-100',
+            content:
+                '!p-3 !bg-white !text-slate-800 dark:!bg-gray-900 dark:!text-gray-100',
             footer: '!bg-white dark:!bg-gray-900',
         }"
     >
         <template #header>
             <div class="flex min-w-0 items-center gap-3">
-                <IconFileSpreadsheet :size="18" class="shrink-0 text-slate-500 dark:text-gray-400" />
-                <div class="min-w-0 truncate text-sm font-semibold uppercase text-slate-700 dark:text-gray-100">
-                    {{ historicalImportPreview?.file_name ?? "Historical Payroll Preview" }}
+                <IconFileSpreadsheet
+                    :size="18"
+                    class="shrink-0 text-slate-500 dark:text-gray-400"
+                />
+                <div
+                    class="min-w-0 truncate text-sm font-semibold uppercase text-slate-700 dark:text-gray-100"
+                >
+                    {{
+                        historicalImportPreview?.file_name ??
+                        "Historical Payroll Preview"
+                    }}
                 </div>
-                <div class="shrink-0 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-700 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-200">
+                <div
+                    class="shrink-0 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-700 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-200"
+                >
                     Preview Only
                 </div>
             </div>
@@ -229,7 +288,10 @@
 
         <template #default>
             <div class="flex h-full w-full flex-col gap-3">
-                <Tabs value="payroll" class="compact-payroll-tabs flex min-h-0 flex-1 flex-col">
+                <Tabs
+                    value="payroll"
+                    class="compact-payroll-tabs flex min-h-0 flex-1 flex-col"
+                >
                     <TabList class="!mb-2 !bg-white dark:!bg-gray-900">
                         <Tab value="payroll">
                             <span class="inline-flex items-center gap-1.5">
@@ -239,30 +301,85 @@
                         </Tab>
                     </TabList>
 
-                    <TabPanels class="min-h-0 flex-1 !bg-white !px-0 dark:!bg-gray-900">
+                    <TabPanels
+                        class="min-h-0 flex-1 !bg-white !px-0 dark:!bg-gray-900"
+                    >
                         <TabPanel value="payroll" class="h-full">
                             <div class="flex h-full flex-col gap-2">
-                                <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <div class="min-w-0 text-sm font-semibold text-slate-700 dark:text-gray-100">
+                                <div
+                                    class="flex flex-wrap items-center justify-between gap-2"
+                                >
+                                    <div
+                                        class="min-w-0 text-sm font-semibold text-slate-700 dark:text-gray-100"
+                                    >
                                         Payroll Recipients
                                     </div>
-                                    <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-gray-400">
-                                        <span>{{ historicalImportPreview?.row_count ?? 0 }} recipient(s)</span>
-                                        <span>{{ historicalImportPreview?.batch_count ?? 0 }} batch(es)</span>
-                                        <span>Grand Total: ₱{{ historicalImportPreview?.grand_total ?? "0.00" }}</span>
+                                    <div
+                                        class="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-gray-400"
+                                    >
+                                        <span
+                                            >{{
+                                                historicalImportPreview?.row_count ??
+                                                0
+                                            }}
+                                            recipient(s)</span
+                                        >
+                                        <span
+                                            >{{
+                                                historicalImportPreview?.batch_count ??
+                                                0
+                                            }}
+                                            batch(es)</span
+                                        >
+                                        <span
+                                            >Grand Total: ₱{{
+                                                historicalImportPreview?.grand_total ??
+                                                "0.00"
+                                            }}</span
+                                        >
                                     </div>
                                 </div>
 
-                                <div class="flex-1 overflow-auto rounded-lg border bg-white dark:border-gray-600 dark:bg-gray-900">
-                                    <table class="min-w-[1600px] w-full text-xs dark:text-gray-200">
-                                        <thead class="sticky top-0 z-10 bg-slate-50 dark:bg-gray-800 dark:text-gray-300">
+                                <div
+                                    class="flex-1 overflow-auto rounded-lg border bg-white dark:border-gray-600 dark:bg-gray-900"
+                                >
+                                    <table
+                                        class="min-w-[1600px] w-full text-xs dark:text-gray-200"
+                                    >
+                                        <thead
+                                            class="sticky top-0 z-10 bg-slate-50 dark:bg-gray-800 dark:text-gray-300"
+                                        >
                                             <tr>
-                                                <th class="border px-2 py-2 text-left">Account No</th>
-                                                <th class="border px-2 py-2 text-left">Name</th>
-                                                <th class="border px-2 py-2 text-left">Program</th>
-                                                <th class="border px-2 py-2 text-left">University</th>
-                                                <th class="border px-2 py-2 text-left">Status</th>
-                                                <th class="border px-2 py-2 text-left">Period</th>
+                                                <th
+                                                    class="border px-2 py-2 text-left"
+                                                >
+                                                    Account No
+                                                </th>
+                                                <th
+                                                    class="border px-2 py-2 text-left"
+                                                >
+                                                    Name
+                                                </th>
+                                                <th
+                                                    class="border px-2 py-2 text-left"
+                                                >
+                                                    Program
+                                                </th>
+                                                <th
+                                                    class="border px-2 py-2 text-left"
+                                                >
+                                                    University
+                                                </th>
+                                                <th
+                                                    class="border px-2 py-2 text-left"
+                                                >
+                                                    Status
+                                                </th>
+                                                <th
+                                                    class="border px-2 py-2 text-left"
+                                                >
+                                                    Period
+                                                </th>
                                                 <th
                                                     v-for="month in 5"
                                                     :key="`preview-head-${month}`"
@@ -270,11 +387,31 @@
                                                 >
                                                     Month {{ month }}
                                                 </th>
-                                                <th class="border px-2 py-2 text-right">Withheld</th>
-                                                <th class="border px-2 py-2 text-left">Remarks</th>
-                                                <th class="border px-2 py-2 text-right">LMA/Connectivity</th>
-                                                <th class="border px-2 py-2 text-right">Clothing</th>
-                                                <th class="border px-2 py-2 text-right">Total</th>
+                                                <th
+                                                    class="border px-2 py-2 text-right"
+                                                >
+                                                    Withheld
+                                                </th>
+                                                <th
+                                                    class="border px-2 py-2 text-left"
+                                                >
+                                                    Remarks
+                                                </th>
+                                                <th
+                                                    class="border px-2 py-2 text-right"
+                                                >
+                                                    LMA/Connectivity
+                                                </th>
+                                                <th
+                                                    class="border px-2 py-2 text-right"
+                                                >
+                                                    Clothing
+                                                </th>
+                                                <th
+                                                    class="border px-2 py-2 text-right"
+                                                >
+                                                    Total
+                                                </th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -286,61 +423,236 @@
                                                     v-for="row in group.rows"
                                                     :key="`preview-row-${row.id}`"
                                                 >
-                                                    <td class="border px-2 py-1 min-w-36">{{ row.account_no }}</td>
-                                                    <td class="border px-2 py-1 uppercase min-w-56">{{ row.name }}</td>
-                                                    <td class="border px-2 py-1">{{ row.program }}</td>
-                                                    <td class="border px-2 py-1 min-w-56">{{ row.university }}</td>
-                                                    <td class="border px-2 py-1 min-w-44">{{ row.scholarship_status }}</td>
-                                                    <td class="border px-2 py-1 min-w-44">{{ row.period }}</td>
+                                                    <td
+                                                        class="border px-2 py-1 min-w-36"
+                                                    >
+                                                        {{ row.account_no }}
+                                                    </td>
+                                                    <td
+                                                        class="border px-2 py-1 uppercase min-w-56"
+                                                    >
+                                                        {{ row.name }}
+                                                    </td>
+                                                    <td
+                                                        class="border px-2 py-1"
+                                                    >
+                                                        {{ row.program }}
+                                                    </td>
+                                                    <td
+                                                        class="border px-2 py-1 min-w-56"
+                                                    >
+                                                        {{ row.university }}
+                                                    </td>
+                                                    <td
+                                                        class="border px-2 py-1 min-w-44"
+                                                    >
+                                                        {{
+                                                            row.scholarship_status
+                                                        }}
+                                                    </td>
+                                                    <td
+                                                        class="border px-2 py-1 min-w-44"
+                                                    >
+                                                        {{ row.period }}
+                                                    </td>
                                                     <td
                                                         v-for="month in 5"
                                                         :key="`preview-row-${row.id}-${month}`"
                                                         class="border px-2 py-1 text-right"
                                                     >
-                                                        {{ formatMoney(row[`month_${month}`]) }}
+                                                        {{
+                                                            formatMoney(
+                                                                row[
+                                                                    `month_${month}`
+                                                                ],
+                                                            )
+                                                        }}
                                                     </td>
-                                                    <td class="border px-2 py-1 text-right">{{ formatMoney(row.total_withheld) }}</td>
-                                                    <td class="border px-2 py-1 min-w-56">{{ row.remarks }}</td>
-                                                    <td class="border px-2 py-1 text-right">{{ formatMoney(row.learning_materials_amount) }}</td>
-                                                    <td class="border px-2 py-1 text-right">{{ formatMoney(row.clothing_amount) }}</td>
-                                                    <td class="border px-2 py-1 text-right font-semibold">{{ formatMoney(historicalPreviewRowTotal(row)) }}</td>
+                                                    <td
+                                                        class="border px-2 py-1 text-right"
+                                                    >
+                                                        {{
+                                                            formatMoney(
+                                                                row.total_withheld,
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td
+                                                        class="border px-2 py-1 min-w-56"
+                                                    >
+                                                        {{ row.remarks }}
+                                                    </td>
+                                                    <td
+                                                        class="border px-2 py-1 text-right"
+                                                    >
+                                                        {{
+                                                            formatMoney(
+                                                                row.learning_materials_amount,
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td
+                                                        class="border px-2 py-1 text-right"
+                                                    >
+                                                        {{
+                                                            formatMoney(
+                                                                row.clothing_amount,
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td
+                                                        class="border px-2 py-1 text-right font-semibold"
+                                                    >
+                                                        {{
+                                                            formatMoney(
+                                                                historicalPreviewRowTotal(
+                                                                    row,
+                                                                ),
+                                                            )
+                                                        }}
+                                                    </td>
                                                 </tr>
-                                                <tr class="bg-slate-50 font-semibold dark:bg-gray-800">
-                                                    <td colspan="6" class="border px-2 py-1 text-right">Sub-Total</td>
+                                                <tr
+                                                    class="bg-slate-50 font-semibold dark:bg-gray-800"
+                                                >
+                                                    <td
+                                                        colspan="6"
+                                                        class="border px-2 py-1 text-right"
+                                                    >
+                                                        Sub-Total
+                                                    </td>
                                                     <td
                                                         v-for="month in 5"
                                                         :key="`preview-subtotal-${group.program}-${month}`"
                                                         class="border px-2 py-1 text-right"
                                                     >
-                                                        {{ formatMoney(group.totals[`month_${month}`]) }}
+                                                        {{
+                                                            formatMoney(
+                                                                group.totals[
+                                                                    `month_${month}`
+                                                                ],
+                                                            )
+                                                        }}
                                                     </td>
-                                                    <td class="border px-2 py-1 text-right">{{ formatMoney(group.totals.total_withheld) }}</td>
-                                                    <td class="border px-2 py-1"></td>
-                                                    <td class="border px-2 py-1 text-right">{{ formatMoney(group.totals.learning_materials_amount) }}</td>
-                                                    <td class="border px-2 py-1 text-right">{{ formatMoney(group.totals.clothing_amount) }}</td>
-                                                    <td class="border px-2 py-1 text-right">{{ formatMoney(group.totals.grand_total) }}</td>
+                                                    <td
+                                                        class="border px-2 py-1 text-right"
+                                                    >
+                                                        {{
+                                                            formatMoney(
+                                                                group.totals
+                                                                    .total_withheld,
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td
+                                                        class="border px-2 py-1"
+                                                    ></td>
+                                                    <td
+                                                        class="border px-2 py-1 text-right"
+                                                    >
+                                                        {{
+                                                            formatMoney(
+                                                                group.totals
+                                                                    .learning_materials_amount,
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td
+                                                        class="border px-2 py-1 text-right"
+                                                    >
+                                                        {{
+                                                            formatMoney(
+                                                                group.totals
+                                                                    .clothing_amount,
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td
+                                                        class="border px-2 py-1 text-right"
+                                                    >
+                                                        {{
+                                                            formatMoney(
+                                                                group.totals
+                                                                    .grand_total,
+                                                            )
+                                                        }}
+                                                    </td>
                                                 </tr>
                                             </template>
                                             <tr
-                                                v-if="historicalPreviewRows.length"
+                                                v-if="
+                                                    historicalPreviewRows.length
+                                                "
                                                 class="bg-slate-100 font-bold dark:bg-gray-900"
                                             >
-                                                <td colspan="6" class="border px-2 py-1 text-right">TOTAL</td>
+                                                <td
+                                                    colspan="6"
+                                                    class="border px-2 py-1 text-right"
+                                                >
+                                                    TOTAL
+                                                </td>
                                                 <td
                                                     v-for="month in 5"
                                                     :key="`preview-grand-${month}`"
                                                     class="border px-2 py-1 text-right"
                                                 >
-                                                    {{ formatMoney(historicalPreviewTotals[`month_${month}`]) }}
+                                                    {{
+                                                        formatMoney(
+                                                            historicalPreviewTotals[
+                                                                `month_${month}`
+                                                            ],
+                                                        )
+                                                    }}
                                                 </td>
-                                                <td class="border px-2 py-1 text-right">{{ formatMoney(historicalPreviewTotals.total_withheld) }}</td>
-                                                <td class="border px-2 py-1"></td>
-                                                <td class="border px-2 py-1 text-right">{{ formatMoney(historicalPreviewTotals.learning_materials_amount) }}</td>
-                                                <td class="border px-2 py-1 text-right">{{ formatMoney(historicalPreviewTotals.clothing_amount) }}</td>
-                                                <td class="border px-2 py-1 text-right">{{ formatMoney(historicalPreviewTotals.grand_total) }}</td>
+                                                <td
+                                                    class="border px-2 py-1 text-right"
+                                                >
+                                                    {{
+                                                        formatMoney(
+                                                            historicalPreviewTotals.total_withheld,
+                                                        )
+                                                    }}
+                                                </td>
+                                                <td
+                                                    class="border px-2 py-1"
+                                                ></td>
+                                                <td
+                                                    class="border px-2 py-1 text-right"
+                                                >
+                                                    {{
+                                                        formatMoney(
+                                                            historicalPreviewTotals.learning_materials_amount,
+                                                        )
+                                                    }}
+                                                </td>
+                                                <td
+                                                    class="border px-2 py-1 text-right"
+                                                >
+                                                    {{
+                                                        formatMoney(
+                                                            historicalPreviewTotals.clothing_amount,
+                                                        )
+                                                    }}
+                                                </td>
+                                                <td
+                                                    class="border px-2 py-1 text-right"
+                                                >
+                                                    {{
+                                                        formatMoney(
+                                                            historicalPreviewTotals.grand_total,
+                                                        )
+                                                    }}
+                                                </td>
                                             </tr>
-                                            <tr v-if="!historicalPreviewRows.length">
-                                                <td colspan="17" class="py-8 text-center text-gray-500">
+                                            <tr
+                                                v-if="
+                                                    !historicalPreviewRows.length
+                                                "
+                                            >
+                                                <td
+                                                    colspan="17"
+                                                    class="py-8 text-center text-gray-500"
+                                                >
                                                     No payroll recipients found.
                                                 </td>
                                             </tr>
@@ -348,20 +660,27 @@
                                     </table>
                                 </div>
 
-                                <div class="flex justify-end gap-2 border-t border-slate-100 pt-2 dark:border-gray-700">
+                                <div
+                                    class="flex justify-end gap-2 border-t border-slate-100 pt-2 dark:border-gray-700"
+                                >
                                     <DefaultButton
                                         size="small"
                                         label="Back"
                                         severity="secondary"
                                         outlined
-                                        @click="historicalPreviewDrawer = false; historicalImportDialog = true"
+                                        @click="
+                                            historicalPreviewDrawer = false;
+                                            historicalImportDialog = true;
+                                        "
                                     />
                                     <DefaultButton
                                         size="small"
                                         label="Import Historical Payroll"
                                         severity="info"
                                         :icon="IconFileImport"
-                                        :loading="historicalImportForm.processing"
+                                        :loading="
+                                            historicalImportForm.processing
+                                        "
                                         @click="submitHistoricalImport"
                                     />
                                 </div>
@@ -384,19 +703,28 @@
             title: 'dark:!text-gray-100',
             content: 'dark:!bg-gray-900 dark:!text-gray-100',
             footer: 'dark:!border-gray-700 dark:!bg-gray-900',
-            closeButton: 'dark:!text-gray-300 dark:hover:!bg-gray-800 dark:hover:!text-white',
+            closeButton:
+                'dark:!text-gray-300 dark:hover:!bg-gray-800 dark:hover:!text-white',
         }"
     >
         <div class="flex flex-col gap-3">
             <p class="text-sm text-slate-600 dark:text-gray-300">
-                Upload the signed payroll PDF before submitting this batch for review.
+                Upload the signed payroll PDF before submitting this batch for
+                review.
             </p>
             <label
                 class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-sm text-slate-600 hover:bg-slate-100 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:border-gray-500 dark:hover:bg-gray-700"
             >
-                <IconFileTypePdf :size="28" class="text-slate-500 dark:text-gray-400" />
-                <span class="font-medium text-slate-700 dark:text-gray-100">{{ submitPdf?.name ?? "Choose PDF file" }}</span>
-                <span class="text-xs text-slate-500 dark:text-gray-400">PDF only</span>
+                <IconFileTypePdf
+                    :size="28"
+                    class="text-slate-500 dark:text-gray-400"
+                />
+                <span class="font-medium text-slate-700 dark:text-gray-100">{{
+                    submitPdf?.name ?? "Choose PDF file"
+                }}</span>
+                <span class="text-xs text-slate-500 dark:text-gray-400"
+                    >PDF only</span
+                >
                 <input
                     ref="submitPdfInput"
                     type="file"
@@ -405,7 +733,10 @@
                     @change="selectSubmitPdf"
                 />
             </label>
-            <small v-if="submitPdfError || statusForm.errors.payroll_file" class="text-red-600 dark:text-red-300">
+            <small
+                v-if="submitPdfError || statusForm.errors.payroll_file"
+                class="text-red-600 dark:text-red-300"
+            >
                 {{ submitPdfError || statusForm.errors.payroll_file }}
             </small>
         </div>
@@ -440,14 +771,19 @@
             title: 'dark:!text-gray-100',
             content: 'dark:!bg-gray-900 dark:!text-gray-100',
             footer: 'dark:!border-gray-700 dark:!bg-gray-900',
-            closeButton: 'dark:!text-gray-300 dark:hover:!bg-gray-800 dark:hover:!text-white',
+            closeButton:
+                'dark:!text-gray-300 dark:hover:!bg-gray-800 dark:hover:!text-white',
         }"
     >
         <div class="flex flex-col gap-2">
-            <div class="text-sm font-semibold text-slate-700 dark:text-gray-200">
+            <div
+                class="text-sm font-semibold text-slate-700 dark:text-gray-200"
+            >
                 {{ selectedActionBatch?.name ?? "Payroll batch" }}
             </div>
-            <div class="min-h-24 rounded border border-slate-200 bg-slate-50 p-3 text-sm leading-relaxed text-slate-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300">
+            <div
+                class="min-h-24 rounded border border-slate-200 bg-slate-50 p-3 text-sm leading-relaxed text-slate-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300"
+            >
                 {{ selectedActionBatch?.remarks || "No remarks available." }}
             </div>
         </div>
@@ -474,16 +810,21 @@
             title: 'dark:!text-gray-100',
             content: 'dark:!bg-gray-900 dark:!text-gray-100',
             footer: 'dark:!border-gray-700 dark:!bg-gray-900',
-            closeButton: 'dark:!text-gray-300 dark:hover:!bg-gray-800 dark:hover:!text-white',
+            closeButton:
+                'dark:!text-gray-300 dark:hover:!bg-gray-800 dark:hover:!text-white',
         }"
     >
         <div class="flex flex-col gap-3">
             <div class="min-w-0">
-                <div class="truncate text-sm font-semibold text-slate-800 dark:text-gray-100">
+                <div
+                    class="truncate text-sm font-semibold text-slate-800 dark:text-gray-100"
+                >
                     {{ selectedCreditBatch?.name }}
                 </div>
                 <div class="text-xs text-slate-500 dark:text-gray-400">
-                    {{ selectedCreditBatch?.region }} | {{ selectedCreditBatch?.term }} / {{ selectedCreditBatch?.sy }}
+                    {{ selectedCreditBatch?.region }} |
+                    {{ selectedCreditBatch?.term }} /
+                    {{ selectedCreditBatch?.sy }}
                 </div>
             </div>
 
@@ -501,7 +842,9 @@
                 >
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
-                            <div class="text-xs font-semibold text-slate-700 dark:text-gray-100">
+                            <div
+                                class="text-xs font-semibold text-slate-700 dark:text-gray-100"
+                            >
                                 {{ credit.label }}
                             </div>
                         </div>
@@ -518,7 +861,10 @@
                         v-if="credit.recipient_count > 0"
                         class="mt-auto flex flex-col gap-1 text-[11px] leading-4 text-slate-500 dark:text-gray-400"
                     >
-                        <span class="font-medium text-slate-600 dark:text-gray-300">{{ credit.progress_label }} deposited</span>
+                        <span
+                            class="font-medium text-slate-600 dark:text-gray-300"
+                            >{{ credit.progress_label }} deposited</span
+                        >
                     </div>
                 </div>
             </div>
@@ -545,26 +891,122 @@
             header: 'dark:!border-gray-700 dark:!bg-gray-900 dark:!text-gray-100',
             title: 'dark:!text-gray-100',
             content: 'dark:!bg-gray-900 dark:!text-gray-100',
-            closeButton: 'dark:!text-gray-300 dark:hover:!bg-gray-800 dark:hover:!text-white',
+            closeButton:
+                'dark:!text-gray-300 dark:hover:!bg-gray-800 dark:hover:!text-white',
         }"
     >
         <div class="space-y-3 text-sm text-slate-700 dark:text-gray-200">
-            <div class="grid grid-cols-2 gap-2 rounded border border-slate-200 bg-slate-50 p-3 dark:border-gray-700 dark:bg-gray-800 md:grid-cols-4">
-                <div><div class="text-xs text-slate-500 dark:text-gray-400">Deposited</div><div class="font-semibold">{{ creditRecipientSummary.credited }} / {{ creditRecipientSummary.total }}</div></div>
-                <div><div class="text-xs text-slate-500 dark:text-gray-400">Pending</div><div class="font-semibold">{{ creditRecipientSummary.pending }}</div></div>
-                <div><div class="text-xs text-slate-500 dark:text-gray-400">Deposited amount</div><div class="font-semibold">PHP {{ formatMoney(creditRecipientSummary.credited_amount) }}</div></div>
-                <div><div class="text-xs text-slate-500 dark:text-gray-400">Payroll amount</div><div class="font-semibold">PHP {{ formatMoney(creditRecipientSummary.total_amount) }}</div></div>
+            <div
+                class="grid grid-cols-2 gap-2 rounded border border-slate-200 bg-slate-50 p-3 dark:border-gray-700 dark:bg-gray-800 md:grid-cols-4"
+            >
+                <div>
+                    <div class="text-xs text-slate-500 dark:text-gray-400">
+                        Deposited
+                    </div>
+                    <div class="font-semibold">
+                        {{ creditRecipientSummary.credited }} /
+                        {{ creditRecipientSummary.total }}
+                    </div>
+                </div>
+                <div>
+                    <div class="text-xs text-slate-500 dark:text-gray-400">
+                        Pending
+                    </div>
+                    <div class="font-semibold">
+                        {{ creditRecipientSummary.pending }}
+                    </div>
+                </div>
+                <div>
+                    <div class="text-xs text-slate-500 dark:text-gray-400">
+                        Deposited amount
+                    </div>
+                    <div class="font-semibold">
+                        PHP
+                        {{
+                            formatMoney(creditRecipientSummary.credited_amount)
+                        }}
+                    </div>
+                </div>
+                <div>
+                    <div class="text-xs text-slate-500 dark:text-gray-400">
+                        Payroll amount
+                    </div>
+                    <div class="font-semibold">
+                        PHP
+                        {{ formatMoney(creditRecipientSummary.total_amount) }}
+                    </div>
+                </div>
             </div>
-            <div v-if="creditRecipientsLoading" class="py-10 text-center text-slate-500 dark:text-gray-400">Loading deposit information...</div>
-            <div v-else class="max-h-[55vh] overflow-auto rounded border border-slate-200 dark:border-gray-700">
+            <div
+                v-if="creditRecipientsLoading"
+                class="py-10 text-center text-slate-500 dark:text-gray-400"
+            >
+                Loading deposit information...
+            </div>
+            <div
+                v-else
+                class="max-h-[55vh] overflow-auto rounded border border-slate-200 dark:border-gray-700"
+            >
                 <table class="w-full min-w-[760px] text-left text-xs">
-                    <thead class="sticky top-0 bg-slate-100 text-slate-600 dark:bg-gray-800 dark:text-gray-200"><tr><th class="p-2">Scholar</th><th class="p-2">Account</th><th class="p-2 text-right">Amount</th><th class="p-2">Status</th><th class="p-2">Remarks / Deposit Info</th></tr></thead>
-                    <tbody class="divide-y divide-slate-200 dark:divide-gray-700">
-                        <tr v-for="recipient in creditRecipientRows" :key="recipient.id" class="bg-white dark:bg-gray-900">
-                            <td class="p-2"><div class="font-semibold text-slate-800 dark:text-gray-100">{{ recipient.name }}</div><div class="text-slate-500 dark:text-gray-400">{{ recipient.spas_no }}</div></td>
-                            <td class="p-2">{{ recipient.account_no || '-' }}</td><td class="p-2 text-right font-semibold">{{ formatMoney(recipient.amount) }}</td>
-                            <td class="p-2"><span :class="recipient.status === 'credited' ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'">{{ recipient.status === 'credited' ? 'Deposited' : 'Pending' }}</span></td>
-                            <td class="p-2 text-slate-500 dark:text-gray-400"><template v-if="recipient.status === 'credited'">{{ recipient.credited_by || 'Cashier' }}<span v-if="recipient.credited_at"> | {{ recipient.credited_at }}</span></template><template v-else>{{ recipient.remarks || 'No remarks provided' }}</template></td>
+                    <thead
+                        class="sticky top-0 bg-slate-100 text-slate-600 dark:bg-gray-800 dark:text-gray-200"
+                    >
+                        <tr>
+                            <th class="p-2">Scholar</th>
+                            <th class="p-2">Account</th>
+                            <th class="p-2 text-right">Amount</th>
+                            <th class="p-2">Status</th>
+                            <th class="p-2">Remarks / Deposit Info</th>
+                        </tr>
+                    </thead>
+                    <tbody
+                        class="divide-y divide-slate-200 dark:divide-gray-700"
+                    >
+                        <tr
+                            v-for="recipient in creditRecipientRows"
+                            :key="recipient.id"
+                            class="bg-white dark:bg-gray-900"
+                        >
+                            <td class="p-2">
+                                <div
+                                    class="font-semibold text-slate-800 dark:text-gray-100"
+                                >
+                                    {{ recipient.name }}
+                                </div>
+                                <div class="text-slate-500 dark:text-gray-400">
+                                    {{ recipient.spas_no }}
+                                </div>
+                            </td>
+                            <td class="p-2">
+                                {{ recipient.account_no || "-" }}
+                            </td>
+                            <td class="p-2 text-right font-semibold">
+                                {{ formatMoney(recipient.amount) }}
+                            </td>
+                            <td class="p-2">
+                                <span
+                                    :class="
+                                        recipient.status === 'credited'
+                                            ? 'text-emerald-700 dark:text-emerald-300'
+                                            : 'text-amber-700 dark:text-amber-300'
+                                    "
+                                    >{{
+                                        recipient.status === "credited"
+                                            ? "Deposited"
+                                            : "Pending"
+                                    }}</span
+                                >
+                            </td>
+                            <td class="p-2 text-slate-500 dark:text-gray-400">
+                                <template v-if="recipient.status === 'credited'"
+                                    >{{ recipient.credited_by || "Cashier"
+                                    }}<span v-if="recipient.credited_at">
+                                        | {{ recipient.credited_at }}</span
+                                    ></template
+                                ><template v-else>{{
+                                    recipient.remarks || "No remarks provided"
+                                }}</template>
+                            </td>
                         </tr>
                     </tbody>
                 </table>
@@ -583,19 +1025,30 @@
             title: 'dark:!text-gray-100',
             content: 'dark:!bg-gray-900 dark:!text-gray-100',
             footer: 'dark:!border-gray-700 dark:!bg-gray-900',
-            closeButton: 'dark:!text-gray-300 dark:hover:!bg-gray-800 dark:hover:!text-white',
+            closeButton:
+                'dark:!text-gray-300 dark:hover:!bg-gray-800 dark:hover:!text-white',
         }"
     >
         <div class="flex flex-col gap-3">
             <p class="text-sm text-slate-600 dark:text-gray-300">
-                Upload an Excel file that uses the same layout as the exported payroll file. Imported records are saved as approved historical payrolls and will reflect in scholar financial assistance records.
+                Upload an Excel file that uses the same layout as the exported
+                payroll file. Imported records are saved as approved historical
+                payrolls and will reflect in scholar financial assistance
+                records.
             </p>
             <label
                 class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-sm text-slate-600 hover:bg-slate-100 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:border-gray-500 dark:hover:bg-gray-700"
             >
-                <IconFileSpreadsheet :size="30" class="text-slate-500 dark:text-gray-400" />
-                <span class="font-medium text-slate-700 dark:text-gray-100">{{ historicalImportFile?.name ?? "Choose Excel file" }}</span>
-                <span class="text-xs text-slate-500 dark:text-gray-400">XLSX or XLS, exported payroll layout</span>
+                <IconFileSpreadsheet
+                    :size="30"
+                    class="text-slate-500 dark:text-gray-400"
+                />
+                <span class="font-medium text-slate-700 dark:text-gray-100">{{
+                    historicalImportFile?.name ?? "Choose Excel file"
+                }}</span>
+                <span class="text-xs text-slate-500 dark:text-gray-400"
+                    >XLSX or XLS, exported payroll layout</span
+                >
                 <input
                     ref="historicalImportInput"
                     type="file"
@@ -605,10 +1058,16 @@
                 />
             </label>
             <small
-                v-if="historicalImportError || historicalImportForm.errors.payroll_file"
+                v-if="
+                    historicalImportError ||
+                    historicalImportForm.errors.payroll_file
+                "
                 class="text-red-600 dark:text-red-300"
             >
-                {{ historicalImportError || historicalImportForm.errors.payroll_file }}
+                {{
+                    historicalImportError ||
+                    historicalImportForm.errors.payroll_file
+                }}
             </small>
         </div>
 
@@ -625,7 +1084,10 @@
                 label="Import Historical"
                 severity="info"
                 :icon="IconFileImport"
-                :loading="historicalImportForm.processing || previewingHistoricalImport"
+                :loading="
+                    historicalImportForm.processing ||
+                    previewingHistoricalImport
+                "
                 @click="previewHistoricalImport"
             />
         </template>
@@ -682,7 +1144,13 @@ const creditRecipientsDialog = ref(false);
 const creditRecipientsLoading = ref(false);
 const selectedCreditMonth = ref(null);
 const creditRecipientRows = ref([]);
-const creditRecipientSummary = ref({ total: 0, credited: 0, pending: 0, total_amount: 0, credited_amount: 0 });
+const creditRecipientSummary = ref({
+    total: 0,
+    credited: 0,
+    pending: 0,
+    total_amount: 0,
+    credited_amount: 0,
+});
 const historicalImportDialog = ref(false);
 const historicalImportFile = ref(null);
 const historicalImportInput = ref(null);
@@ -719,7 +1187,9 @@ const addPreviewTotals = (totals, row) => {
     }
 
     totals.total_withheld += Number(row.total_withheld ?? 0);
-    totals.learning_materials_amount += Number(row.learning_materials_amount ?? 0);
+    totals.learning_materials_amount += Number(
+        row.learning_materials_amount ?? 0,
+    );
     totals.clothing_amount += Number(row.clothing_amount ?? 0);
     totals.grand_total += historicalPreviewRowTotal(row);
 
@@ -735,7 +1205,9 @@ const historicalPreviewRowTotal = (row) =>
     Number(row.learning_materials_amount ?? 0) +
     Number(row.clothing_amount ?? 0);
 
-const historicalPreviewRows = computed(() => historicalImportPreview.value?.rows ?? []);
+const historicalPreviewRows = computed(
+    () => historicalImportPreview.value?.rows ?? [],
+);
 const historicalPreviewGroups = computed(() => {
     const groups = new Map();
 
@@ -768,7 +1240,9 @@ const formatMoney = (value) =>
         maximumFractionDigits: 2,
     });
 
-const isRegionLocked = computed(() => Boolean(page.props.payrollPermissions.regionLocked));
+const isRegionLocked = computed(() =>
+    Boolean(page.props.payrollPermissions.regionLocked),
+);
 const canImportHistoricalPayroll = computed(() =>
     Boolean(page.props.payrollPermissions.canImportHistorical),
 );
@@ -776,51 +1250,65 @@ const canImportHistoricalPayroll = computed(() =>
 const findOption = (options, value, keys = ["id", "name"]) => {
     if (!value) return null;
 
-    return (options ?? []).find((option) =>
-        keys.some((key) => String(option?.[key] ?? "") === String(value)),
-    ) ?? null;
+    return (
+        (options ?? []).find((option) =>
+            keys.some((key) => String(option?.[key] ?? "") === String(value)),
+        ) ?? null
+    );
 };
 
 const lockedRegionOption = () => page.props.agencyOption?.[0] ?? null;
 const filterRegion = ref(
     isRegionLocked.value
         ? lockedRegionOption()
-        : findOption(page.props.agencyOption, page.props.batchFilters?.region, ["name"]),
+        : findOption(page.props.agencyOption, page.props.batchFilters?.region, [
+              "name",
+          ]),
 );
-const filterTerm = ref(findOption(
-    page.props.termOptions,
-    page.props.batchFilters?.term_id ?? page.props.batchFilters?.term_name,
-    ["id", "term_name"],
-));
-const filterAcademicYear = ref(findOption(
-    page.props.academicYearOptions,
-    page.props.batchFilters?.academic_year,
-));
-const filterStatus = ref(findOption(page.props.statusOptions, page.props.batchFilters?.status));
+const filterTerm = ref(
+    findOption(
+        page.props.termOptions,
+        page.props.batchFilters?.term_id ?? page.props.batchFilters?.term_name,
+        ["id", "term_name"],
+    ),
+);
+const filterAcademicYear = ref(
+    findOption(
+        page.props.academicYearOptions,
+        page.props.batchFilters?.academic_year,
+    ),
+);
+const filterStatus = ref(
+    findOption(page.props.statusOptions, page.props.batchFilters?.status),
+);
 const hasBatchFilters = computed(() =>
     Boolean(
         (!isRegionLocked.value && filterRegion.value) ||
-            filterTerm.value ||
-            filterAcademicYear.value ||
-            filterStatus.value,
+        filterTerm.value ||
+        filterAcademicYear.value ||
+        filterStatus.value,
     ),
 );
-const activeFilterCount = computed(() =>
-    [
-        searchInput.value,
-        !isRegionLocked.value && filterRegion.value,
-        filterTerm.value,
-        filterAcademicYear.value,
-        filterStatus.value,
-    ].filter(Boolean).length,
+const activeFilterCount = computed(
+    () =>
+        [
+            searchInput.value,
+            !isRegionLocked.value && filterRegion.value,
+            filterTerm.value,
+            filterAcademicYear.value,
+            filterStatus.value,
+        ].filter(Boolean).length,
 );
 
 const selectedAcademicYear = (value) => value?.name ?? value;
 const canSubmitBatch = (batch) =>
-    Boolean(batch?.permissions?.canSubmit) && Number(batch?.scholars_count ?? 0) > 0;
+    Boolean(batch?.permissions?.canSubmit) &&
+    Number(batch?.scholars_count ?? 0) > 0;
 const hasMonthlyCredits = (batch) =>
     Array.isArray(batch?.monthly_credits) && batch.monthly_credits.length > 0;
-const selectedMonthlyCredits = computed(() => selectedCreditBatch.value?.monthly_credits ?? []);
+const selectedMonthlyCredits = computed(
+    () => selectedCreditBatch.value?.monthly_credits ?? [],
+);
 const creditStatusLabel = (status) =>
     ({
         pending: "Pending",
@@ -831,8 +1319,8 @@ const creditStatusClass = (status) =>
     status === "credited"
         ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
         : status === "partial"
-            ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
-            : "border-slate-200 bg-white text-slate-600 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-300";
+          ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+          : "border-slate-200 bg-white text-slate-600 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-300";
 
 const openCreditRecipients = async (credit) => {
     if (!selectedCreditBatch.value?.id || !credit?.month_no) return;
@@ -842,12 +1330,15 @@ const openCreditRecipients = async (credit) => {
     creditRecipientRows.value = [];
 
     try {
-        const response = await axios.get(route("cashier.credits.recipients", {
-            id: selectedCreditBatch.value.id,
-            month: credit.month_no,
-        }));
+        const response = await axios.get(
+            route("cashier.credits.recipients", {
+                id: selectedCreditBatch.value.id,
+                month: credit.month_no,
+            }),
+        );
         creditRecipientRows.value = response.data.recipients ?? [];
-        creditRecipientSummary.value = response.data.summary ?? creditRecipientSummary.value;
+        creditRecipientSummary.value =
+            response.data.summary ?? creditRecipientSummary.value;
     } finally {
         creditRecipientsLoading.value = false;
     }
@@ -965,7 +1456,9 @@ const historicalImportFormData = () => {
     const formData = new FormData();
     formData.append("payroll_file", historicalImportFile.value);
 
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute("content");
+    const csrfToken = document
+        .querySelector('meta[name="csrf-token"]')
+        ?.getAttribute("content");
     if (csrfToken) {
         formData.append("_token", csrfToken);
     }
@@ -974,7 +1467,9 @@ const historicalImportFormData = () => {
 };
 
 const historicalImportUrl = computed(() => route("stipends.import-historical"));
-const historicalImportPreviewUrl = computed(() => `${historicalImportUrl.value}/preview`);
+const historicalImportPreviewUrl = computed(
+    () => `${historicalImportUrl.value}/preview`,
+);
 
 const previewHistoricalImport = async () => {
     const formData = historicalImportFormData();
@@ -985,7 +1480,9 @@ const previewHistoricalImport = async () => {
     previewingHistoricalImport.value = true;
 
     try {
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute("content");
+        const csrfToken = document
+            .querySelector('meta[name="csrf-token"]')
+            ?.getAttribute("content");
         const response = await axios.post(
             historicalImportPreviewUrl.value,
             formData,
@@ -1074,7 +1571,8 @@ const openSubmitDialog = (batch) => {
         toastRef.value?.show({
             status: "warn",
             title: "Export payroll first",
-            message: "Please export the latest payroll batch before submitting it.",
+            message:
+                "Please export the latest payroll batch before submitting it.",
         });
         return;
     }
@@ -1104,7 +1602,10 @@ const selectSubmitPdf = (event) => {
 
     if (!file) return;
 
-    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+    if (
+        file.type !== "application/pdf" &&
+        !file.name.toLowerCase().endsWith(".pdf")
+    ) {
         submitPdfError.value = "Only PDF files are allowed.";
         event.target.value = "";
         return;
@@ -1129,17 +1630,23 @@ const submitPayroll = () => {
             ...data,
             _method: "put",
         }))
-        .post(route("stipends.update", { id: submitBatch.value.id, type: "status" }), {
-            preserveScroll: true,
-            forceFormData: true,
-            onSuccess: () => {
-                closeSubmitDialog();
-                loadPage(page.props.batches.current_page);
+        .post(
+            route("stipends.update", {
+                id: submitBatch.value.id,
+                type: "status",
+            }),
+            {
+                preserveScroll: true,
+                forceFormData: true,
+                onSuccess: () => {
+                    closeSubmitDialog();
+                    loadPage(page.props.batches.current_page);
+                },
+                onError: (errors) => {
+                    submitPdfError.value = errors.payroll_file ?? "";
+                },
             },
-            onError: (errors) => {
-                submitPdfError.value = errors.payroll_file ?? "";
-            },
-        });
+        );
 };
 
 const scheduleLoadPage = (pageNumber = 1) => {
@@ -1157,11 +1664,16 @@ const loadPage = (pageNumber) => {
             ...(filterTerm.value
                 ? {
                       term_id: filterTerm.value.id,
-                      term_name: filterTerm.value.term_name ?? filterTerm.value.name,
+                      term_name:
+                          filterTerm.value.term_name ?? filterTerm.value.name,
                   }
                 : {}),
             ...(filterAcademicYear.value
-                ? { academic_year: selectedAcademicYear(filterAcademicYear.value) }
+                ? {
+                      academic_year: selectedAcademicYear(
+                          filterAcademicYear.value,
+                      ),
+                  }
                 : {}),
             ...(filterStatus.value ? { status: filterStatus.value.id } : {}),
         },
@@ -1262,8 +1774,16 @@ watch(
 }
 
 :global(.dark .financial-assistance-page .p-datatable-tbody > tr:hover > td),
-:global(.dark .financial-assistance-page .p-datatable-tbody > tr.p-highlight > td),
-:global(.dark .financial-assistance-page .p-datatable-tbody > tr.p-datatable-row-selected > td) {
+:global(
+    .dark .financial-assistance-page .p-datatable-tbody > tr.p-highlight > td
+),
+:global(
+    .dark
+        .financial-assistance-page
+        .p-datatable-tbody
+        > tr.p-datatable-row-selected
+        > td
+) {
     background: #374151 !important;
     color: #ffffff !important;
 }

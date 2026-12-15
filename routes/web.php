@@ -182,7 +182,7 @@ Route::middleware(['auth', 'web', 'permission'])->group(function () {
     Route::delete('stipends/{id}/{type}', [PayrollController::class, 'destroy'])->middleware('throttle:state-actions')->name('stipends.destroy');
 
     Route::post('scholars/{id}/{type}', [ScholarManagementController::class, 'update'])->middleware('throttle:writes')->name('scholars.update');
-    Route::post('scholars/{id}/landbank/reveal', [ScholarManagementController::class, 'revealLandbank'])->middleware('throttle:sensitive-actions')->name('scholars.landbank.reveal');
+    Route::post('scholars/{id}/landbank/reveal', [ScholarManagementController::class, 'revealLandbank'])->middleware('throttle:sensitive-actions')->name('scholars.landbank.reveal'); // remove
     Route::post('scholarsActivation/{id}', [ScholarManagementController::class, 'activation'])->middleware('throttle:sensitive-actions')->name('scholars.activation');
     Route::post('scholars/{id}/{type}/transfer', [ScholarManagementController::class, 'transfer'])->middleware('throttle:state-actions')->name('scholars.transfer');
     // scholar preview

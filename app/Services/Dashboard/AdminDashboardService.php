@@ -55,6 +55,7 @@ class AdminDashboardService
                         'is_verified' => (bool) $account->is_verified,
                     ])
                     ->values(),
+
             ],
         ]);
     }
