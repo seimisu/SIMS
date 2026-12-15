@@ -4,7 +4,7 @@ namespace App\Http\Requests\Web;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class LocationCityRequest extends FormRequest
+class RegionRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -35,13 +35,9 @@ class LocationCityRequest extends FormRequest
             default:
                 return [
                     'name' => ['required', 'string'],
-                    'oldName' => ['nullable', 'string'],
-                    'district' => ['nullable'],
+                    'region' => ['required'],
                     'code' => ['required', 'string', 'regex:/^[0-9]+$/'],
-                    'zipCode' => ['nullable', 'string', 'regex:/^[0-9]+$/'],
-                    'province' => ['required'],
-                    'isMunicipalities' => ['boolean'],
-                    'isChartered' => ['boolean']
+                    'island' => ['required']
                 ];
                 break;
         }

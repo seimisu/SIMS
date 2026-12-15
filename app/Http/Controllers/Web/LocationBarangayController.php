@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Web\LocationBarangayRequest;
+use App\Http\Requests\Web\BarangayRequest;
 use App\Models\Barangay;
 use App\Services\Locations;
 use Illuminate\Http\Request;
@@ -20,7 +20,7 @@ class LocationBarangayController extends Controller
         ]);
     }
 
-    public function store(LocationBarangayRequest $request)
+    public function store(BarangayRequest $request)
     {
         $data = $request->validated();
 
@@ -41,7 +41,7 @@ class LocationBarangayController extends Controller
             'message' => $barangay->wasRecentlyCreated ? 'Barangay successfully created.' : 'This barangay already exists, so no duplicate was created.',
         ]);;
     }
-    function update(LocationBarangayRequest $request, string $id, string $type)
+    function update(BarangayRequest $request, string $id, string $type)
     {
 
         $data = $request->validated();

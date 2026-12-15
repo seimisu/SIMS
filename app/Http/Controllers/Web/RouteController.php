@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Web\RouteRequest;
+use App\Http\Requests\Web\NavigationRequest;
 use App\Models\NavigationItem;
 use App\Services\ReferenceLists;
 use App\Services\Navigation;
@@ -24,7 +24,7 @@ class RouteController extends Controller
     }
 
 
-    public function store(RouteRequest $request)
+    public function store(NavigationRequest $request)
     {
         $data = $request->validated();
 
@@ -50,7 +50,7 @@ class RouteController extends Controller
             'message' => $route->wasRecentlyCreated ? 'Menu route successfully created.' : 'This route already exists, so no duplicate was created.',
         ]);;
     }
-    function update(RouteRequest $request, string $id, string $type)
+    function update(NavigationRequest $request, string $id, string $type)
     {
 
         $data = $request->validated();

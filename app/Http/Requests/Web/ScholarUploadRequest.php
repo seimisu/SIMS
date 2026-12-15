@@ -5,7 +5,7 @@ namespace App\Http\Requests\Web;
 use Illuminate\Foundation\Http\FormRequest;
 use Override;
 
-class ScholarRequest extends FormRequest
+class ScholarUploadRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.

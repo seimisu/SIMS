@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Web\ScholarRequest;
+use App\Http\Requests\Web\ScholarUploadRequest;
 use App\Imports\ScholarSheetReader;
 use App\Imports\ScholarImport;
 use App\Models\ActivityLog;
@@ -191,7 +191,7 @@ class ScholarReviewController extends Controller
         ]);
     }
 
-    public function store(ScholarRequest $request)
+    public function store(ScholarUploadRequest $request)
     {
         $path = null;
 

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Web\LocationProvinceRequest;
+use App\Http\Requests\Web\ProvinceRequest;
 use App\Models\Province;
 use App\Services\Locations;
 use Illuminate\Http\Request;
@@ -20,7 +20,7 @@ class LocationProvinceController extends Controller
         ]);
     }
 
-    public function store(LocationProvinceRequest $request)
+    public function store(ProvinceRequest $request)
     {
         $data = $request->validated();
 
@@ -40,7 +40,7 @@ class LocationProvinceController extends Controller
             'message' => $province->wasRecentlyCreated ? 'Province successfully created.' : 'This province already exists, so no duplicate was created.',
         ]);;
     }
-    function update(LocationProvinceRequest $request, string $id, string $type)
+    function update(ProvinceRequest $request, string $id, string $type)
     {
 
         $data = $request->validated();

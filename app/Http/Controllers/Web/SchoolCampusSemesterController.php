@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Web\SchoolCampusSemesterRequest;
+use App\Http\Requests\Web\CampusSemesterRequest;
 use App\Models\Campus;
 use App\Models\CampusSemester;
 use App\Services\Academic\CampusPeriods;
@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
 class SchoolCampusSemesterController extends Controller
 {
     public function store(
-        SchoolCampusSemesterRequest $request,
+        CampusSemesterRequest $request,
         CampusPeriods $periods,
         UserPermissions $permissions
     ) {

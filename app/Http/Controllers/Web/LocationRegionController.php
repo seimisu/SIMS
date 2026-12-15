@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Web\LocationRegionRequest;
+use App\Http\Requests\Web\RegionRequest;
 use App\Models\Region;
 use App\Services\Locations;
 use Illuminate\Http\Request;
@@ -19,7 +19,7 @@ class LocationRegionController extends Controller
         ]);
     }
 
-    public function store(LocationRegionRequest $request)
+    public function store(RegionRequest $request)
     {
         $data = $request->validated();
 
@@ -39,7 +39,7 @@ class LocationRegionController extends Controller
             'message' => $region->wasRecentlyCreated ? 'Region successfully created.' : 'This region already exists, so no duplicate was created.',
         ]);;
     }
-    function update(LocationRegionRequest $request, string $id, string $type)
+    function update(RegionRequest $request, string $id, string $type)
     {
 
         $data = $request->validated();

@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Web\SchoolCampusInfoRequest;
+use App\Http\Requests\Web\CampusInfoRequest;
 use App\Models\CampusInfo;
 use Illuminate\Support\Facades\Auth;
 
 class SchoolCampusInfoController extends Controller
 {
-    public function store(SchoolCampusInfoRequest $request)
+    public function store(CampusInfoRequest $request)
     {
         $data = $request->validated();
 
@@ -31,7 +31,7 @@ class SchoolCampusInfoController extends Controller
         ]);
     }
 
-    public function update(SchoolCampusInfoRequest $request, string $id, string $type)
+    public function update(CampusInfoRequest $request, string $id, string $type)
     {
         $data = $request->validated();
 

@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Validator;
 
-class SchoolCampusCurriculumRequest extends FormRequest
+class CurriculumRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.

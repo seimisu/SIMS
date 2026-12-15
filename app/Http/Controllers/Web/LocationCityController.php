@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Web\LocationCityRequest;
+use App\Http\Requests\Web\CityRequest;
 use App\Models\City;
 use App\Services\Locations;
 use Illuminate\Http\Request;
@@ -20,7 +20,7 @@ class LocationCityController extends Controller
         ]);
     }
 
-    public function store(LocationCityRequest $request)
+    public function store(CityRequest $request)
     {
         $data = $request->validated();
 
@@ -44,7 +44,7 @@ class LocationCityController extends Controller
             'message' => $city->wasRecentlyCreated ? 'City successfully created.' : 'This city already exists, so no duplicate was created.',
         ]);;
     }
-    function update(LocationCityRequest $request, string $id, string $type)
+    function update(CityRequest $request, string $id, string $type)
     {
 
         $data = $request->validated();

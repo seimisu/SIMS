@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Web\SchoolCampusCurriculumRequest;
+use App\Http\Requests\Web\CurriculumRequest;
 use App\Models\Curriculum;
 use App\Models\CurriculumSubject;
 use App\Models\CampusCourse;
@@ -23,7 +23,7 @@ use Vinkla\Hashids\Facades\Hashids;
 
 class SchoolCampusCurriculumController extends Controller
 {
-    public function store(SchoolCampusCurriculumRequest $request)
+    public function store(CurriculumRequest $request)
     {
 
         $user = Auth::user();

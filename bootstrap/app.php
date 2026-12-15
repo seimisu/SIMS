@@ -1,9 +1,9 @@
 <?php
 
-use App\Http\Middleware\EnsureCoordinatorCampusAvailable;
+use App\Http\Middleware\CheckCoordinatorCampus;
 use App\Http\Middleware\HandleInertiaRequests;
-use App\Http\Middleware\PermissionMiddleware;
-use App\Http\Middleware\RoleMiddleware;
+use App\Http\Middleware\CheckPermissions;
+use App\Http\Middleware\CheckPageAccess;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -19,13 +19,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // Preserve contact-number whitespace so validation rejects it rather than silently trimming it.
         $middleware->trimStrings(except: ['phone', 'contact_no']);
         $middleware->web(append: [
-            EnsureCoordinatorCampusAvailable::class,
+            CheckCoordinatorCampus::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
         $middleware->alias([
-            'role' => RoleMiddleware::class,
-            'permission' => PermissionMiddleware::class,
+            'role' => CheckPageAccess::class,
+            'permission' => CheckPermissions::class,
         ]);
         $middleware->trustProxies(at: '*');
     })

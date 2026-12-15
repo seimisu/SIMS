@@ -6,7 +6,7 @@ use App\Rules\UniqueName;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
-class RouteRequest extends FormRequest
+class NavigationRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
