@@ -4,36 +4,37 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\ScholarUploadRequest;
-use App\Imports\ScholarSheetReader;
 use App\Imports\ScholarImport;
+use App\Imports\ScholarSheetReader;
 use App\Models\ActivityLog;
-use App\Models\Program;
-use App\Models\Reference;
-use App\Models\Status;
 use App\Models\Barangay;
+use App\Models\Campus;
+use App\Models\CampusCourse;
 use App\Models\City;
+use App\Models\Curriculum;
+use App\Models\Program;
 use App\Models\Province;
+use App\Models\Reference;
 use App\Models\Region;
-use App\Models\ScholarProfile;
 use App\Models\Scholar;
 use App\Models\ScholarGrade;
+use App\Models\ScholarProfile;
 use App\Models\ScholarTerm;
 use App\Models\ScholarUploadFile;
 use App\Models\ScholarUploadTemp;
-use App\Models\Curriculum;
-use App\Models\CampusCourse;
-use App\Models\Campus;
+use App\Models\Status;
 use App\Models\User;
-use App\Notifications\ScholarFilesUploaded;
 use App\Notifications\ScholarFilesReviewed;
-use App\Services\Locations;
-use App\Services\Academic\RecordEditRules;
+use App\Notifications\ScholarFilesUploaded;
 use App\Services\Academic\GradeMatching;
-use App\Support\RepeatGuard;
-use App\Support\PostgresIds;
-use App\Services\Scholar\ScholarStatus;
+use App\Services\Academic\RecordEditRules;
 use App\Services\Access\UserPermissions;
+use App\Services\Locations;
+use App\Services\Scholar\ScholarStatus;
 use App\Support\FileHash;
+use App\Support\PostgresIds;
+use App\Support\RepeatGuard;
+use App\Support\WriteGuard;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
@@ -194,148 +195,142 @@ class ScholarReviewController extends Controller
     public function store(ScholarUploadRequest $request)
     {
         $path = null;
-
+        $file = $request->validated()['files'][0];
+        $fileHash = FileHash::uploadedFile($file);
         try {
-            DB::beginTransaction();
-            $data = $request->validated();
-            $file = $data['files'][0];
-            $fileHash = FileHash::uploadedFile($file);
+            return WriteGuard::transaction('scholar-upload:'.$fileHash, function () use ($file, $fileHash, &$path) {
 
-            if (ScholarUploadFile::where('file_hash', $fileHash)->whereNot('status', 'reject')->exists()) {
-                DB::rollBack();
+                if (ScholarUploadFile::where('file_hash', $fileHash)->whereNot('status', 'reject')->exists()) {
 
-                return redirect()->back()->with('flash', [
-                    'status' => 'info',
-                    'title' => 'Scholar File Already Uploaded',
-                    'message' => 'This exact scholar import file is already in review, so it was not uploaded again.',
+                    return redirect()->back()->with('flash', [
+                        'status' => 'info',
+                        'title' => 'Scholar File Already Uploaded',
+                        'message' => 'This exact scholar import file is already in review, so it was not uploaded again.',
+                    ]);
+                }
+
+                $import = new ScholarSheetReader;
+                $filename = Str::random(12).'.'.$file->getClientOriginalExtension();
+                $path = $file->storeAs('imports/scholars', $filename, 'sensitive');
+                Excel::import($import, Storage::disk('sensitive')->path($path));
+                $this->validateImportHeaders($import->rows);
+                $duplicateLookups = $this->duplicateLookupsForImport($import->rows);
+                $lookupCache = [
+                    'statuses' => [],
+                    'types' => [],
+                    'subprograms' => [],
+                    'schools' => [],
+                    'courses' => [],
+                    'curriculums' => [],
+                    'locations' => [],
+                    'regions' => [],
+                ];
+
+                $uploadedfile = ScholarUploadFile::create([
+                    'filename' => $filename,
+                    'filepath' => $path,
+                    'region_office' => Auth::user()->profile->agency_array['name'],
+                    'created_by' => Auth::user()->profile->fullname,
+                    'status' => 'pending',
+                    'file_hash' => $fileHash,
                 ]);
-            }
+                foreach ($import->rows as $key => $value) {
+                    $rowNumber = $import->rowNumbers[$key] ?? ($key + 2);
+                    $validation = $this->validateImportRow($value, $rowNumber, null, $duplicateLookups, $lookupCache);
+                    $date = $this->parseImportDate($value['birthdate'] ?? null);
+                    $uploadedfile->temp()->create(
+                        [
+                            'row_number' => $rowNumber,
+                            'spas_no' => $value['spas_no'],
+                            'status' => $value['status'],
+                            'scholarship_type' => $value['scholarship_type'],
+                            'scholarship_subprogram' => $value['scholarship_subprogram'],
+                            'fname' => $value['fname'],
+                            'lname' => $value['lname'],
+                            'mname' => $value['mname'],
+                            'suffix' => $value['suffix'],
+                            'sex' => $value['sex'],
+                            'email' => $value['email'],
+                            'contact_no' => (string) $value['contact_no'],
+                            'birthdate' => $date,
+                            'birthplace' => $value['birthplace'],
+                            'civil_status' => $value['civil_status'],
+                            'address' => $value['address'],
+                            'barangay' => $value['barangay'],
+                            'municipality' => $value['municipality'],
+                            'province' => $value['province'],
+                            'region' => (string) $value['region'],
+                            'year_awarded' => (string) $value['year_awarded'],
+                            'course' => $value['course'],
+                            'school' => $value['school'],
+                            'created_by' => Auth::user()->profile->fullname,
+                            'row_status' => $validation['status'],
+                            'validation_errors' => $validation['errors'],
+                            'matched_school_id' => $validation['matches']['school_id'],
+                            'matched_school_name' => $validation['matches']['school_name'],
+                            'matched_campus_id' => $validation['matches']['campus_id'],
+                            'matched_course_id' => $validation['matches']['course_id'],
+                            'matched_course_name' => $validation['matches']['course_name'],
+                            'matched_course_campus' => $validation['matches']['course_campus'],
+                            'matched_curriculum_id' => $validation['matches']['curriculum_id'],
+                            'matched_curriculum_name' => $validation['matches']['curriculum_name'],
+                            'matched_address' => $validation['matches']['address'],
+                        ]
+                    );
+                }
 
-            $import = new ScholarSheetReader;
-            $filename = Str::random(12).'.'.$file->getClientOriginalExtension();
-            $path = $file->storeAs('imports/scholars', $filename, 'sensitive');
-            Excel::import($import, Storage::disk('sensitive')->path($path));
-            $this->validateImportHeaders($import->rows);
-            $duplicateLookups = $this->duplicateLookupsForImport($import->rows);
-            $lookupCache = [
-                'statuses' => [],
-                'types' => [],
-                'subprograms' => [],
-                'schools' => [],
-                'courses' => [],
-                'curriculums' => [],
-                'locations' => [],
-                'regions' => [],
-            ];
+                $this->syncImportBatchCounts($uploadedfile);
+                $uploadedfile->refresh();
 
-            $uploadedfile = ScholarUploadFile::create([
-                'filename' => $filename,
-                'filepath' => $path,
-                'region_office' => Auth::user()->profile->agency_array['name'],
-                'created_by' => Auth::user()->profile->fullname,
-                'status' => 'pending',
-                'file_hash' => $fileHash,
-            ]);
-            foreach ($import->rows as $key => $value) {
-                $rowNumber = $import->rowNumbers[$key] ?? ($key + 2);
-                $validation = $this->validateImportRow($value, $rowNumber, null, $duplicateLookups, $lookupCache);
-                $date = $this->parseImportDate($value['birthdate'] ?? null);
-                $uploadedfile->temp()->create(
-                    [
-                        'row_number' => $rowNumber,
-                        'spas_no' => $value['spas_no'],
-                        'status' => $value['status'],
-                        'scholarship_type' => $value['scholarship_type'],
-                        'scholarship_subprogram' => $value['scholarship_subprogram'],
-                        'fname' => $value['fname'],
-                        'lname' => $value['lname'],
-                        'mname' => $value['mname'],
-                        'suffix' => $value['suffix'],
-                        'sex' => $value['sex'],
-                        'email' => $value['email'],
-                        'contact_no' => (string) $value['contact_no'],
-                        'birthdate' => $date,
-                        'birthplace' => $value['birthplace'],
-                        'civil_status' => $value['civil_status'],
-                        'address' => $value['address'],
-                        'barangay' => $value['barangay'],
-                        'municipality' => $value['municipality'],
-                        'province' => $value['province'],
-                        'region' => (string) $value['region'],
-                        'year_awarded' => (string) $value['year_awarded'],
-                        'course' => $value['course'],
-                        'school' => $value['school'],
-                        'created_by' => Auth::user()->profile->fullname,
-                        'row_status' => $validation['status'],
-                        'validation_errors' => $validation['errors'],
-                        'matched_school_id' => $validation['matches']['school_id'],
-                        'matched_school_name' => $validation['matches']['school_name'],
-                        'matched_campus_id' => $validation['matches']['campus_id'],
-                        'matched_course_id' => $validation['matches']['course_id'],
-                        'matched_course_name' => $validation['matches']['course_name'],
-                        'matched_course_campus' => $validation['matches']['course_campus'],
-                        'matched_curriculum_id' => $validation['matches']['curriculum_id'],
-                        'matched_curriculum_name' => $validation['matches']['curriculum_name'],
-                        'matched_address' => $validation['matches']['address'],
-                    ]
-                );
-            }
+                if ($uploadedfile->valid_rows < $uploadedfile->total_rows) {
+                    $uploadedfile->update([
+                        'status' => 'Needs Correction',
+                    ]);
 
-            $this->syncImportBatchCounts($uploadedfile);
-            $uploadedfile->refresh();
+                    return redirect()->back()->with('flash', [
+                        'status' => 'warn',
+                        'title' => 'Validation Preview Created',
+                        'message' => "{$uploadedfile->valid_rows} of {$uploadedfile->total_rows} rows passed validation. Open the preview to see row issues, then fix the Excel file and upload it again.",
+                    ]);
+                }
 
-            if ($uploadedfile->valid_rows < $uploadedfile->total_rows) {
                 $uploadedfile->update([
-                    'status' => 'Needs Correction',
+                    'status' => 'Ready',
                 ]);
 
-                DB::commit();
+                $highTable = User::select('id')
+                    ->with('profile:user_id,fname,lname')
+                    ->whereHas('role', function ($q) {
+                        $q->whereIn('name', ['Administrator']);
+                    })->where([
+                        'is_active' => true,
+                        'is_delete' => false,
+                    ])->get();
+
+                foreach ($highTable as $admin) {
+                    RepeatGuard::forSeconds("scholar-upload-notification:{$uploadedfile->id}:{$admin->id}", 60, fn () => $admin->notify(
+                        new ScholarFilesUploaded(
+                            Auth::user()->profile->fullname,
+                            Auth::user()->profile->agency->name,
+                        )
+                    ));
+                }
 
                 return redirect()->back()->with('flash', [
-                    'status' => 'warn',
-                    'title' => 'Validation Preview Created',
-                    'message' => "{$uploadedfile->valid_rows} of {$uploadedfile->total_rows} rows passed validation. Open the preview to see row issues, then fix the Excel file and upload it again.",
+                    'status' => 'success',
+                    'title' => 'Ready to Publish',
+                    'message' => 'All rows passed validation. Open the preview and publish the valid batch.',
                 ]);
-            }
-
-            $uploadedfile->update([
-                'status' => 'Ready',
-            ]);
-
-            $highTable = User::select('id')
-                ->with('profile:user_id,fname,lname')
-                ->whereHas('role', function ($q) {
-                    $q->whereIn('name', ['Administrator']);
-                })->where([
-                    'is_active' => true,
-                    'is_delete' => false,
-                ])->get();
-
-            foreach ($highTable as $admin) {
-                RepeatGuard::forSeconds("scholar-upload-notification:{$uploadedfile->id}:{$admin->id}", 60, fn () => $admin->notify(
-                    new ScholarFilesUploaded(
-                        Auth::user()->profile->fullname,
-                        Auth::user()->profile->agency->name,
-                    )
-                ));
-            }
-
-            DB::commit();
-
-            return redirect()->back()->with('flash', [
-                'status' => 'success',
-                'title' => 'Ready to Publish',
-                'message' => 'All rows passed validation. Open the preview and publish the valid batch.',
-            ]);
+            });
         } catch (ValidationException $e) {
-            DB::rollBack();
+
             if ($path && Storage::disk('sensitive')->exists($path)) {
                 Storage::disk('sensitive')->delete($path);
             }
 
             throw $e;
-        } catch (Exception $e) {
-            DB::rollBack();
+        } catch (\Throwable $e) {
+
             if ($path && Storage::disk('sensitive')->exists($path)) {
                 Storage::disk('sensitive')->delete($path);
             }
@@ -896,180 +891,151 @@ class ScholarReviewController extends Controller
     public function publish(string $id, Request $request)
     {
         $id = Hashids::decode($id)[0] ?? 0;
-
-        $check = ScholarUploadFile::where('id', $id)
-            ->withCount([
-                'temp',
-                'temp as active_temp_count' => fn ($q) => $q->where('row_status', 'valid'),
-            ])
-            ->first();
-
-        if (! $check) {
-            return redirect()->back()->with('flash', [
-                'status' => 'error',
-                'title' => 'File not found',
-                'message' => 'The selected import batch could not be found.',
-            ]);
-        }
-
-        if (Str::lower((string) $check->status) === 'completed') {
-            return redirect()->back()->with('flash', [
-                'status' => 'info',
-                'title' => 'Import already completed',
-                'message' => 'This scholar import batch was already published, so no duplicate scholars were created.',
-            ]);
-        }
-
-        if ($check->active_temp_count !== $check->temp_count) {
-            return redirect()->back()->with('flash', [
-                'status' => 'warn',
-                'title' => 'Import blocked',
-                'message' => 'This file cannot be imported until all rows are valid. Fix the Excel file and upload it again.',
-            ]);
-        }
-
-        $validatedScholar = ScholarUploadTemp::where('file_id', $id)
-            ->whereNull('publish_at')
-            ->where('row_status', 'valid')
-            ->get();
-
-        if ($validatedScholar->isEmpty()) {
-
-            return redirect()->back()->with('flash', [
-                'status' => 'warn',
-                'title' => 'No records found',
-                'message' => 'There are no validated scholar records available for publishing.',
-            ]);
-        }
-
-        $connection = DB::connection('pgsql');
-        $connection->beginTransaction();
-        //  dd($validatedScholar);
         try {
-            PostgresIds::synchronize('scholars');
+            return WriteGuard::transaction('scholar-publish:'.$id, function () use ($id) {
+                $check = ScholarUploadFile::where('id', $id)
+                    ->withCount([
+                        'temp',
+                        'temp as active_temp_count' => fn ($q) => $q->where('row_status', 'valid'),
+                    ])
+                    ->lockForUpdate()
+                    ->first();
 
-            foreach ($validatedScholar as $key => $data) {
-
-                $data->update([
-                    'publish_at' => now(),
-                    'publish_by' => Auth::user()->profile->fullname,
-                ]);
-
-                $campusId = $data->matched_campus_id;
-                $campusCourseId = $data->matched_course_id;
-                $curriculumId = $data->matched_curriculum_id;
-                $address = $data->matched_address;
-
-                if (! $campusId || ! $campusCourseId || ! $curriculumId || ! $address) {
-                    $campus = $this->matchedCourse($data['course'], $data['school']);
-                    $address = $this->matchedAddress($data);
-                    $campusId = $campus?->campus_id;
-                    $campusCourseId = $campus?->id;
-                    $curriculumId = $this->matchedCurriculum($campusCourseId)?->id;
+                if (! $check) {
+                    return redirect()->back()->with('flash', [
+                        'status' => 'error',
+                        'title' => 'File not found',
+                        'message' => 'The selected import batch could not be found.',
+                    ]);
                 }
 
-                if (! $campusId || ! $campusCourseId || ! $curriculumId || ! $address) {
-                    throw new Exception("Row {$data->row_number}: validated row no longer matches current school, course, curriculum, or address records.");
+                if (Str::lower((string) $check->status) === 'completed') {
+                    return redirect()->back()->with('flash', [
+                        'status' => 'info',
+                        'title' => 'Import already completed',
+                        'message' => 'This scholar import batch was already published, so no duplicate scholars were created.',
+                    ]);
                 }
 
-                $status = $this->scholarStatus($data['status'] ?? null);
+                if ($check->active_temp_count !== $check->temp_count) {
+                    return redirect()->back()->with('flash', [
+                        'status' => 'warn',
+                        'title' => 'Import blocked',
+                        'message' => 'This file cannot be imported until all rows are valid. Fix the Excel file and upload it again.',
+                    ]);
+                }
 
-                $scholars = Scholar::create([
-                    'spas_no' => trim($data['spas_no']) ?? null,
-                    'type_id' => Reference::whereRaw('LOWER(name) = ?', [strtolower(trim($data['scholarship_type']))])
-                        ->value('id') ?? null,
+                $validatedScholar = ScholarUploadTemp::where('file_id', $id)
+                    ->whereNull('publish_at')
+                    ->where('row_status', 'valid')
+                    ->get();
 
-                    'program_id' => Program::whereRaw('LOWER(name) = ?', [strtolower(trim($data['scholarship_subprogram']))])
-                        ->value('id') ?? null,
+                if ($validatedScholar->isEmpty()) {
 
-                    'category_id' => Reference::whereRaw('LOWER(name) = ?', [strtolower(trim($data['scholarship_subprogram']))])
-                        ->value('id') ?? null,
+                    return redirect()->back()->with('flash', [
+                        'status' => 'warn',
+                        'title' => 'No records found',
+                        'message' => 'There are no validated scholar records available for publishing.',
+                    ]);
+                }
 
-                    'status_id' => $status?->id,
-                    'academic_status' => Str::upper($status?->name ?? 'ONGOING'),
-                    'created_by' => Auth::user()->profile->fullname,
-                    'award_year' => $data['year_awarded'],
+                PostgresIds::synchronize('scholars');
+
+                foreach ($validatedScholar as $key => $data) {
+
+                    $data->update([
+                        'publish_at' => now(),
+                        'publish_by' => Auth::user()->profile->fullname,
+                    ]);
+
+                    $campusId = $data->matched_campus_id;
+                    $campusCourseId = $data->matched_course_id;
+                    $curriculumId = $data->matched_curriculum_id;
+                    $address = $data->matched_address;
+
+                    if (! $campusId || ! $campusCourseId || ! $curriculumId || ! $address) {
+                        $campus = $this->matchedCourse($data['course'], $data['school']);
+                        $address = $this->matchedAddress($data);
+                        $campusId = $campus?->campus_id;
+                        $campusCourseId = $campus?->id;
+                        $curriculumId = $this->matchedCurriculum($campusCourseId)?->id;
+                    }
+
+                    if (! $campusId || ! $campusCourseId || ! $curriculumId || ! $address) {
+                        throw new Exception("Row {$data->row_number}: validated row no longer matches current school, course, curriculum, or address records.");
+                    }
+
+                    $status = $this->scholarStatus($data['status'] ?? null);
+
+                    $scholars = Scholar::create([
+                        'spas_no' => trim($data['spas_no']) ?? null,
+                        'type_id' => Reference::whereRaw('LOWER(name) = ?', [strtolower(trim($data['scholarship_type']))])
+                            ->value('id') ?? null,
+
+                        'program_id' => Program::whereRaw('LOWER(name) = ?', [strtolower(trim($data['scholarship_subprogram']))])
+                            ->value('id') ?? null,
+
+                        'category_id' => Reference::whereRaw('LOWER(name) = ?', [strtolower(trim($data['scholarship_subprogram']))])
+                            ->value('id') ?? null,
+
+                        'status_id' => $status?->id,
+                        'academic_status' => Str::upper($status?->name ?? 'ONGOING'),
+                        'created_by' => Auth::user()->profile->fullname,
+                        'award_year' => $data['year_awarded'],
+                    ]);
+
+                    $scholars->profile()->create([
+                        'fname' => $data['fname'] ?? null,
+                        'lname' => $data['lname'] ?? null,
+                        'mname' => $data['mname'] ?? null,
+                        'suffix' => $data['suffix'] ?? null,
+                        'contact_no' => $data['contact_no'] ?? null,
+                        'birthdate' => Carbon::parse($data['birthdate'])->setTimezone('Asia/Manila')->format('Y-m-d') ?? null,
+                        'birthplace' => $data['birthplace'] ?? null,
+                        'email' => $data['email'] ?? null,
+                        'sex' => $data['sex'] ?? null,
+                        'religion' => $data['religion'] ?? null,
+                        'civil_status' => $data['civil_status'] ?? null,
+
+                    ]);
+
+                    $scholars->address()->create([
+                        'address' => $data['address'],
+                        'barangay_code' => $address['barangay_code'],
+                        'municipality_code' => $address['municipality_code'],
+                        'province_code' => $address['province_code'],
+                        'region_code' => $address['region_code'],
+                    ]);
+
+                    $scholars->schoolInfo()->create([
+                        'campus_id' => $campusId,
+                        'campus_course_id' => $campusCourseId,
+                        'curriculum_id' => $curriculumId,
+                    ]);
+                }
+
+                $this->syncImportBatchCounts($check->fresh());
+                $check->fresh()->update([
+                    'status' => 'Completed',
                 ]);
 
-                $scholars->profile()->create([
-                    'fname' => $data['fname'] ?? null,
-                    'lname' => $data['lname'] ?? null,
-                    'mname' => $data['mname'] ?? null,
-                    'suffix' => $data['suffix'] ?? null,
-                    'contact_no' => $data['contact_no'] ?? null,
-                    'birthdate' => Carbon::parse($data['birthdate'])->setTimezone('Asia/Manila')->format('Y-m-d') ?? null,
-                    'birthplace' => $data['birthplace'] ?? null,
-                    'email' => $data['email'] ?? null,
-                    'sex' => $data['sex'] ?? null,
-                    'religion' => $data['religion'] ?? null,
-                    'civil_status' => $data['civil_status'] ?? null,
-
+                return redirect()->back()->with('flash', [
+                    'status' => 'success',
+                    'title' => 'Scholar data saved',
+                    'message' => 'The scholar information has been successfully saved and updated.',
                 ]);
-
-                $scholars->address()->create([
-                    'address' => $data['address'],
-                    'barangay_code' => $address['barangay_code'],
-                    'municipality_code' => $address['municipality_code'],
-                    'province_code' => $address['province_code'],
-                    'region_code' => $address['region_code'],
-                ]);
-
-                $scholars->schoolInfo()->create([
-                    'campus_id' => $campusId,
-                    'campus_course_id' => $campusCourseId,
-                    'curriculum_id' => $curriculumId,
-                ]);
-            }
-
-            $this->syncImportBatchCounts($check->fresh());
-            $check->fresh()->update([
-                'status' => 'Completed',
-            ]);
-
-            $connection->commit();
-
-            return redirect()->back()->with('flash', [
-                'status' => 'success',
-                'title' => 'Scholar data saved',
-                'message' => 'The scholar information has been successfully saved and updated.',
-            ]);
-        } catch (\Throwable $th) {
-            $connection->rollBack();
+            });
+        } catch (ValidationException $exception) {
+            throw $exception;
+        } catch (\Throwable $exception) {
+            report($exception);
 
             return redirect()->back()->with('flash', [
                 'status' => 'error',
                 'title' => 'Publishing failed',
-                'message' => $th->getMessage(),
+                'message' => 'No scholar records were published. Reload the import and try again, or contact support.',
             ]);
         }
-
-        // dd($validatedScholar);
-
-        // $yearLevel = SchoolCampusCourses::select('years')
-        //     ->whereHas('course', function ($q) use ($data) {
-        //         $q->where('name', $data['course']);
-        //     })
-        //     ->first();
-
-        //  $academic_term = ListReferences::select('id', 'name')
-        //      ->where('classification', $campus->term?->name)
-        //      ->where('type', 'Term')
-        //      ->get();
-
-        //  $levels = ListReferences::whereIn('others', range(1, $yearLevel->years))
-        //  ->pluck('id', 'others');
-
-        // for ($i = 1; $i <= (int) $yearLevel->years; $i++) {
-        //     foreach ($academic_term as $value) {
-        //         $termRecords = $scholars->termRecords()->create([
-        //             'scholar_school_id' => $schoolInfo->id ?? null,
-        //             'term_id'           => $campus->term_id ?? null,
-        //             'level_id'          => $levels[(string) $i] ?? null,
-        //             'term_type_id'      => $value->id ?? null
-        //         ]);
-        //     }
-        // }
-
     }
 
     public function destroy(string $id, string $type)

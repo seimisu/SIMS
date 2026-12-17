@@ -48,7 +48,7 @@ class CampusCourseRequest extends FormRequest
                     ],
                     'years' => ['required'],
                     'specializations' => ['nullable', 'array'],
-                    'specializations.*.id' => ['nullable', 'integer'],
+                    'specializations.*.id' => ['nullable', 'integer', 'min:1'],
                     'specializations.*.name' => ['required', 'string', 'max:255'],
                     'specializations.*.code' => ['nullable', 'string', 'max:50'],
                     'specializations.*.starts_at_year' => ['required', 'integer', 'min:1', 'lte:years'],

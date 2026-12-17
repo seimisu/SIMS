@@ -4,16 +4,17 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
-use App\Models\Course;
 use App\Models\Campus;
+use App\Models\Course;
 use App\Models\User;
 use App\Notifications\SchoolUpdated;
-use App\Services\ReferenceLists;
 use App\Services\Academic\GradeRules;
+use App\Services\ReferenceLists;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Inertia;
 use Vinkla\Hashids\Facades\Hashids;
@@ -183,53 +184,55 @@ class SchoolCoordinatorController extends Controller
 
     public function createGrade(Request $request, GradeRules $validator)
     {
-        $campus_id = Auth::user()->school_id;
+        return DB::connection('pgsql')->transaction(function () use ($request, $validator) {
+            $campus_id = Auth::user()->school_id;
 
-        $validated = $request->validate([
-            'grade' => ['required', 'string'],
-            'lower' => ['nullable', 'numeric', 'decimal:0,2'],
-            'upper' => ['nullable', 'numeric', 'decimal:0,2'],
-            'drop' => ['nullable', 'boolean'],
-            'fail' => ['nullable', 'boolean'],
-            'incomplete' => ['nullable', 'boolean'],
-            'withdrawn' => ['nullable', 'boolean'],
-        ]);
+            $validated = $request->validate([
+                'grade' => ['required', 'string'],
+                'lower' => ['nullable', 'numeric', 'decimal:0,2'],
+                'upper' => ['nullable', 'numeric', 'decimal:0,2'],
+                'drop' => ['nullable', 'boolean'],
+                'fail' => ['nullable', 'boolean'],
+                'incomplete' => ['nullable', 'boolean'],
+                'withdrawn' => ['nullable', 'boolean'],
+            ]);
 
-        $campus = Campus::notDeleted()->with('grading:id,name')->findOrFail($campus_id);
-        $validator->validate($campus, $validated);
+            $campus = Campus::notDeleted()->with('grading:id,name')->findOrFail($campus_id);
+            $validator->validate($campus, $validated);
 
-        $grade = $campus->grades()->create([
-            'grade' => $validated['grade'],
-            'lower' => $validated['lower'] ?? null,
-            'upper' => $validated['upper'] ?? null,
-            'is_drop' => $validated['drop'] ?? false,
-            'is_delete' => false,
-            'is_failed' => $validated['fail'] ?? false,
-            'is_incomplete' => $validated['incomplete'] ?? false,
-            'is_withdrawn' => $validated['withdrawn'] ?? false,
-        ]);
+            $grade = $campus->grades()->create([
+                'grade' => $validated['grade'],
+                'lower' => $validated['lower'] ?? null,
+                'upper' => $validated['upper'] ?? null,
+                'is_drop' => $validated['drop'] ?? false,
+                'is_delete' => false,
+                'is_failed' => $validated['fail'] ?? false,
+                'is_incomplete' => $validated['incomplete'] ?? false,
+                'is_withdrawn' => $validated['withdrawn'] ?? false,
+            ]);
 
-        AuditLog::create([
-            'user_id' => Auth::id(),
-            'old_data' => null,
-            'new_data' => [
-                'grade' => $grade->grade,
-                'range' => $grade->upper || $grade->lower ? $grade->lower.'-'.$grade->upper : 'Not Set',
-                'drop' => $grade->drop ? 'Set true' : 'Set false',
-                'fail' => $grade->fail ? 'Set true' : 'Set false',
-                'incomplete' => $grade->incomplete ? 'Set true' : 'Set false',
-                'withdrawn' => $grade->is_withdrawn ? 'Set true' : 'Set false',
-            ],
-            'action' => 'Created new grade',
-        ]);
+            AuditLog::create([
+                'user_id' => Auth::id(),
+                'old_data' => null,
+                'new_data' => [
+                    'grade' => $grade->grade,
+                    'range' => $grade->upper || $grade->lower ? $grade->lower.'-'.$grade->upper : 'Not Set',
+                    'drop' => $grade->drop ? 'Set true' : 'Set false',
+                    'fail' => $grade->fail ? 'Set true' : 'Set false',
+                    'incomplete' => $grade->incomplete ? 'Set true' : 'Set false',
+                    'withdrawn' => $grade->is_withdrawn ? 'Set true' : 'Set false',
+                ],
+                'action' => 'Created new grade',
+            ]);
 
-        return redirect()->back()->with([
-            'flash' => [
-                'status' => 'success',
-                'title' => 'Grade Created',
-                'message' => 'The grade has been successfully created.',
-            ],
-        ]);
+            return redirect()->back()->with([
+                'flash' => [
+                    'status' => 'success',
+                    'title' => 'Grade Created',
+                    'message' => 'The grade has been successfully created.',
+                ],
+            ]);
+        });
     }
 
     public function deleteGrade(Request $request, string $id)
@@ -267,65 +270,67 @@ class SchoolCoordinatorController extends Controller
 
     public function createProgram(Request $request)
     {
-        $campus_id = Auth::user()->school_id;
-        $course = $request->input('course');
+        return DB::connection('pgsql')->transaction(function () use ($request) {
+            $campus_id = Auth::user()->school_id;
+            $course = $request->input('course');
 
-        $course['id'] = Hashids::decode($course['id'])[0] ?? null; // or Hashids::decode(...)
+            $course['id'] = Hashids::decode($course['id'])[0] ?? null; // or Hashids::decode(...)
 
-        $request->merge([
-            'course' => $course,
-        ]);
-        $validatedData = $request->validate([
-            'course' => ['required', 'array'],
-            'course.id' => ['exists:list_courses,id'],
+            $request->merge([
+                'course' => $course,
+            ]);
+            $validatedData = $request->validate([
+                'course' => ['required', 'array'],
+                'course.id' => ['exists:list_courses,id'],
 
-            'years' => ['required', 'integer'],
-            'specializations' => ['nullable', 'array'],
-            'specializations.*.name' => ['required', 'string', 'max:255'],
-            'specializations.*.code' => ['nullable', 'string', 'max:50'],
-            'specializations.*.starts_at_year' => ['required', 'integer', 'min:1', 'lte:years'],
-        ]);
+                'years' => ['required', 'integer'],
+                'specializations' => ['nullable', 'array'],
+                'specializations.*.name' => ['required', 'string', 'max:255'],
+                'specializations.*.code' => ['nullable', 'string', 'max:50'],
+                'specializations.*.starts_at_year' => ['required', 'integer', 'min:1', 'lte:years'],
+            ]);
 
-        $course = Course::find($validatedData['course']['id']);
-        $campus = Campus::notDeleted()->findOrFail($campus_id);
+            $course = Course::find($validatedData['course']['id']);
+            $campus = Campus::notDeleted()->findOrFail($campus_id);
 
-        if ($campus->courses()->where('course_id', $course->id)->exists()) {
+            if ($campus->courses()->where('course_id', $course->id)->exists()) {
+                return redirect()->back()->with([
+                    'flash' => [
+                        'status' => 'error',
+                        'title' => 'Program Already Exists',
+                        'message' => 'The selected program already exists in your campus.',
+                    ],
+                ]);
+            }
+
+            $campusCourse = $campus->courses()->create([
+                'course_id' => $course->id,
+                'years' => $validatedData['years'],
+                'created_by' => Auth::user()->profile->fullname,
+            ]);
+            foreach ($validatedData['specializations'] ?? [] as $specialization) {
+                $campusCourse->specializations()->create($specialization);
+            }
+
+            AuditLog::create([
+                'user_id' => Auth::id(),
+                'old_data' => null,
+                'new_data' => [
+                    'course' => $course->name,
+                    'abbreviation' => $course->abbreviation,
+                    'years' => $validatedData['years'],
+                ],
+                'action' => 'Created new program',
+            ]);
+
             return redirect()->back()->with([
                 'flash' => [
-                    'status' => 'error',
-                    'title' => 'Program Already Exists',
-                    'message' => 'The selected program already exists in your campus.',
+                    'status' => 'success',
+                    'title' => 'Program Created',
+                    'message' => 'The program has been successfully created.',
                 ],
             ]);
-        }
-
-        $campusCourse = $campus->courses()->create([
-            'course_id' => $course->id,
-            'years' => $validatedData['years'],
-            'created_by' => Auth::user()->profile->fullname,
-        ]);
-        foreach ($validatedData['specializations'] ?? [] as $specialization) {
-            $campusCourse->specializations()->create($specialization);
-        }
-
-        AuditLog::create([
-            'user_id' => Auth::id(),
-            'old_data' => null,
-            'new_data' => [
-                'course' => $course->name,
-                'abbreviation' => $course->abbreviation,
-                'years' => $validatedData['years'],
-            ],
-            'action' => 'Created new program',
-        ]);
-
-        return redirect()->back()->with([
-            'flash' => [
-                'status' => 'success',
-                'title' => 'Program Created',
-                'message' => 'The program has been successfully created.',
-            ],
-        ]);
+        });
     }
 
     public function updateInfo(Request $request)

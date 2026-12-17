@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\ReferenceLists;
 use App\Support\RepeatGuard;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -66,20 +67,24 @@ class UserController extends Controller
         $data = $request->validated();
         $activation = Str::random(64);
 
-        $user = User::create([
-            'email' => $data['email'],
-            'role_id' => $data['role']['id'],
-            'activation_token' => $activation,
+        $user = DB::connection('pgsql')->transaction(function () use ($data, $activation) {
+            $user = User::create([
+                'email' => $data['email'],
+                'role_id' => $data['role']['id'],
+                'activation_token' => $activation,
 
-        ]);
+            ]);
 
-        $user->profile()->create([
-            'fname' => Str::lower($data['fname']),
-            'lname' => Str::lower($data['lname']),
-            'contact_no' => $data['contact_no'] ?? null,
-            'designation' => isset($data['designation']) ? Str::lower($data['designation']) : null,
-            'agency_id' => $data['agency']['id'] ?? null,
-        ]);
+            $user->profile()->create([
+                'fname' => Str::lower($data['fname']),
+                'lname' => Str::lower($data['lname']),
+                'contact_no' => $data['contact_no'] ?? null,
+                'designation' => isset($data['designation']) ? Str::lower($data['designation']) : null,
+                'agency_id' => $data['agency']['id'] ?? null,
+            ]);
+
+            return $user;
+        });
 
         RepeatGuard::forSeconds("activation-email:{$user->id}", 60, fn () => Mail::to($data['email'])->send(new UserWelcome($user, $activation)));
 

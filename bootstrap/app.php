@@ -1,13 +1,16 @@
 <?php
 
 use App\Http\Middleware\CheckCoordinatorCampus;
-use App\Http\Middleware\HandleInertiaRequests;
-use App\Http\Middleware\CheckPermissions;
 use App\Http\Middleware\CheckPageAccess;
+use App\Http\Middleware\CheckPermissions;
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Support\DuplicateNames;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -30,10 +33,20 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->render(function (\Illuminate\Database\UniqueConstraintViolationException $exception, \Illuminate\Http\Request $request) {
-            $field = \App\Support\DuplicateNames::constraintField($exception->getMessage());
+        $exceptions->render(function (UniqueConstraintViolationException $exception, Request $request) {
+            $field = DuplicateNames::constraintField($exception->getMessage());
             if ($field === null) {
-                return null;
+                report($exception);
+                $message = str_contains($exception->getMessage(), '_pkey')
+                    ? 'The database could not assign a new ID. Please contact support.'
+                    : 'A record with these values already exists. Reload the page before trying again.';
+                if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+                    return response()->json(['message' => $message], str_contains($exception->getMessage(), '_pkey') ? 500 : 409);
+                }
+
+                return redirect()->back()->with('flash', [
+                    'status' => 'error', 'title' => 'Unable to save', 'message' => $message,
+                ]);
             }
             $message = $field === 'slug'
                 ? 'This slug already exists. Please enter a different slug.'

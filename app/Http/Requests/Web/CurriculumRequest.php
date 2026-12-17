@@ -39,14 +39,14 @@ class CurriculumRequest extends FormRequest
             default:
                 return [
                     'multi' => ['nullable', 'array'],
-                    'multi.*.id' => ['nullable'],
+                    'multi.*.id' => ['nullable', 'integer', 'min:1'],
                     'multi.*.campus_course_id' => ['nullable'],
                     'multi.*.semesterTypeId' => ['nullable'],
                     'multi.*.yearLevel' => ['required'],
                     'multi.*.elective_limit' => ['nullable', 'integer', 'min:0'],
                     'multi.*.yearNumber' => ['nullable'],
                     'multi.*.subjects' => ['required', 'array'],
-                    'multi.*.subjects.*.id' => ['nullable'],
+                    'multi.*.subjects.*.id' => ['nullable', 'integer', 'min:1'],
                     'multi.*.subjects.*.name' => ['required', 'string', 'max:200'],
                     'multi.*.subjects.*.semester_array' => ['nullable', 'array'],
                     'multi.*.subjects.*.class_array' => ['required', 'array'],

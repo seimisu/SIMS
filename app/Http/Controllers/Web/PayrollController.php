@@ -3,35 +3,39 @@
 namespace App\Http\Controllers\Web;
 
 use App\Exports\PayrollExport;
-use Illuminate\Http\RedirectResponse;
 use App\Http\Controllers\Controller;
+use App\Models\Agency;
 use App\Models\BatchRecipient;
 use App\Models\PayrollBatch;
-use App\Models\Agency;
-use App\Models\Reference;
 use App\Models\PayrollBatchRevision;
+use App\Models\Reference;
 use App\Models\Scholar;
 use App\Models\ScholarTerm;
-use App\Services\Payroll\HistoricalImport;
+use App\Services\Access\UserPermissions;
 use App\Services\Payroll\ActivityLog;
 use App\Services\Payroll\AllowanceRules;
-use App\Services\Payroll\BatchOptions;
-use App\Services\Payroll\BatchNaming;
 use App\Services\Payroll\BatchAssignment;
+use App\Services\Payroll\BatchNaming;
+use App\Services\Payroll\BatchOptions;
+use App\Services\Payroll\HistoricalImport;
 use App\Services\Payroll\PayrollDeletion;
 use App\Services\Payroll\PayrollNotifications;
-use App\Services\Payroll\RecipientAssignment;
-use App\Services\Payroll\RecipientRemoval;
-use App\Services\Payroll\RecipientDetails;
-use App\Services\Payroll\SubmittedPayroll;
-use App\Services\Payroll\RecipientAmounts;
-use App\Services\Payroll\SignatoryOptions;
-use App\Services\Payroll\ScholarEligibility;
 use App\Services\Payroll\PayrollStatus;
+use App\Services\Payroll\RecipientAmounts;
+use App\Services\Payroll\RecipientAssignment;
+use App\Services\Payroll\RecipientDetails;
+use App\Services\Payroll\RecipientRemoval;
+use App\Services\Payroll\ScholarEligibility;
+use App\Services\Payroll\SignatoryOptions;
+use App\Services\Payroll\StipendCredit;
+use App\Services\Payroll\SubmittedPayroll;
 use App\Support\FileHash;
-use App\Services\Access\UserPermissions;
+use App\Support\WriteGuard;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -42,7 +46,6 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Maatwebsite\Excel\Facades\Excel;
 use Vinkla\Hashids\Facades\Hashids;
 
@@ -183,8 +186,7 @@ class PayrollController extends Controller
         int|string|null $termId,
         ?string $termName,
         ?int $excludeBatchId = null
-    ): ?PayrollBatch
-    {
+    ): ?PayrollBatch {
         return $this->payrollBatches()->acceptingBatch($region, $academicYear, $termId, $termName, self::BATCH_SCHOLAR_LIMIT, $excludeBatchId);
     }
 
@@ -194,8 +196,7 @@ class PayrollController extends Controller
         int|string|null $termId,
         ?string $termName,
         string $remarks = 'Payroll batch was auto-created.'
-    ): PayrollBatch
-    {
+    ): PayrollBatch {
         return $this->payrollBatches()->createAutoBatch($region, $academicYear, $termId, $termName, $remarks);
     }
 
@@ -216,7 +217,7 @@ class PayrollController extends Controller
         $region = $term->schoolInfo?->campus?->agency?->name;
         $termName = $term->term?->name;
 
-        if (!$scholar || !$region || !$term->academic_year || (!$term->term_id && !$termName) || !$this->canScholarJoinPayroll($scholar)) {
+        if (! $scholar || ! $region || ! $term->academic_year || (! $term->term_id && ! $termName) || ! $this->canScholarJoinPayroll($scholar)) {
             return null;
         }
 
@@ -258,11 +259,11 @@ class PayrollController extends Controller
         $search = Str::lower($request->input('search'));
 
         return Inertia::render('Web/stipendPage', [
-            'payrollPermissions' => fn() => [
+            'payrollPermissions' => fn () => [
                 'regionLocked' => $permissions->shouldScopeToRegion($user),
                 'canImportHistorical' => $permissions->can($user, 'payroll.update'),
             ],
-            'agencyOption' => fn() => Agency::where('is_active', true)
+            'agencyOption' => fn () => Agency::where('is_active', true)
                 ->where('is_delete', false)
                 ->when($permissions->shouldScopeToRegion($user), function ($query) use ($user) {
                     $query->whereKey($user->profile?->agency_id);
@@ -276,27 +277,27 @@ class PayrollController extends Controller
                         'region_code' => $role->region_code,
                     ];
                 }),
-            'termOptions' => fn() => Reference::where('is_active', true)
+            'termOptions' => fn () => Reference::where('is_active', true)
                 ->where('is_delete', false)
                 ->whereRaw("TRIM(type) = 'Term'")
                 ->orderBy('classification')
                 ->orderBy('id')
                 ->get()
-                ->map(fn($term) => [
+                ->map(fn ($term) => [
                     'id' => $term->id,
-                    'name' => trim($term->classification . ' - ' . $term->name),
+                    'name' => trim($term->classification.' - '.$term->name),
                     'term_name' => $term->name,
                 ]),
-            'academicYearOptions' => fn() => $this->academicYearOptions(),
-            'statusOptions' => fn() => $this->batchStatusOptions(),
-            'batchFilters' => fn() => [
+            'academicYearOptions' => fn () => $this->academicYearOptions(),
+            'statusOptions' => fn () => $this->batchStatusOptions(),
+            'batchFilters' => fn () => [
                 'region' => $batchRegion,
                 'term_id' => $batchTerm,
                 'term_name' => $batchTermName,
                 'academic_year' => $batchAcademicYear,
                 'status' => $batchStatus,
             ],
-            'batches' => fn() => PayrollBatch::whereNull('deleted_at')
+            'batches' => fn () => PayrollBatch::whereNull('deleted_at')
                 ->when($permissions->shouldScopeToRegion($user), function ($query) use ($permissions, $user) {
                     $query->where('region', $permissions->agencyNameFor($user) ?? '');
                 })
@@ -334,7 +335,7 @@ class PayrollController extends Controller
                     'monthlyCredits',
                 ])
                 ->withCount([
-                    'recipients as scholars_count' => fn($query) => $query
+                    'recipients as scholars_count' => fn ($query) => $query
                         ->where(function ($query) {
                             $query->where('is_for_removal_from_payroll', false)
                                 ->orWhereNull('is_for_removal_from_payroll');
@@ -346,37 +347,37 @@ class PayrollController extends Controller
                 ->orderByDesc('id')
                 ->paginate(10)
                 ->withQueryString()
-                ->through(fn($q) => [
-                    'id'            => Hashids::encode($q->id),
-                    'name'          => $q->name,
-                    'region'        => $q->region,
-                    'term'          => $q->academic_term,
-                    'sy'            => $q->school_year,
+                ->through(fn ($q) => [
+                    'id' => Hashids::encode($q->id),
+                    'name' => $q->name,
+                    'region' => $q->region,
+                    'term' => $q->academic_term,
+                    'sy' => $q->school_year,
                     'scholars_count' => $q->scholars_count,
                     'scholars_limit' => self::BATCH_SCHOLAR_LIMIT,
-                    'user'          => $q->latestLog?->action_by,
-                    'created_at'    => $q->latestLog?->created_at
+                    'user' => $q->latestLog?->action_by,
+                    'created_at' => $q->latestLog?->created_at
                         ? Carbon::parse($q->latestLog->created_at)->format('M d, Y | h:i a')
                         : null,
-                    'remarks'       => $q->latestLog?->remarks,
-                    'status'        => $this->payrollStatuses()->currentBatchStatus($q),
+                    'remarks' => $q->latestLog?->remarks,
+                    'status' => $this->payrollStatuses()->currentBatchStatus($q),
                     'credit_summary' => $this->creditSummary($q),
                     'monthly_credits' => $this->creditRowsForList($q),
                     'requires_export_before_submit' => $this->requiresExportBeforeSubmit($q),
-                    'source'        => $q->source,
+                    'source' => $q->source,
                     'is_historical' => (bool) $q->is_historical,
-                    'permissions'   => $permissions->payrollBatchPermissions($user, $q, $this->payrollStatuses()->currentBatchStatus($q)),
+                    'permissions' => $permissions->payrollBatchPermissions($user, $q, $this->payrollStatuses()->currentBatchStatus($q)),
                 ]),
-            'details' => fn() => request('id')
+            'details' => fn () => request('id')
                 ? $this->batchDetails(request('id'))
                 : null,
-            'payrollRecipients' => fn() => request('id')
+            'payrollRecipients' => fn () => request('id')
                 ? $this->payrollRecipients(request('id'))
                 : null,
-            'allowanceLimits' => fn() => request('id')
+            'allowanceLimits' => fn () => request('id')
                 ? $this->allowanceLimits()
                 : [],
-            'signatoryOptions' => fn() => request('id')
+            'signatoryOptions' => fn () => request('id')
                 ? $this->payrollSignatoryOptions()
                 : [],
         ]);
@@ -450,7 +451,7 @@ class PayrollController extends Controller
             ->whereId($batchId)
             ->first();
 
-        if (!$batch) {
+        if (! $batch) {
             return null;
         }
 
@@ -476,7 +477,7 @@ class PayrollController extends Controller
 
         $activityLogs = $this->visiblePayrollActivityLogs($batch);
         $monthlyCredits = $permissions['canViewCredits'] && $status === 'approved_payroll'
-            ? app(\App\Services\Payroll\StipendCredit::class)->rowsForBatch($batch)
+            ? app(StipendCredit::class)->rowsForBatch($batch)
             : collect();
 
         return [
@@ -509,7 +510,7 @@ class PayrollController extends Controller
                     : null,
             ] : null,
             'requires_export_before_submit' => $this->requiresExportBeforeSubmit($batch),
-            'activity_logs' => $activityLogs->map(fn($log) => [
+            'activity_logs' => $activityLogs->map(fn ($log) => [
                 'id' => $log->id,
                 'action' => $log->action,
                 'label' => $this->payrollActivityLabel($log->action),
@@ -536,7 +537,7 @@ class PayrollController extends Controller
 
     private function creditSummary(PayrollBatch $batch): array
     {
-        $creditService = app(\App\Services\Payroll\StipendCredit::class);
+        $creditService = app(StipendCredit::class);
 
         if (! $creditService->isCreditEligible($batch)) {
             return [
@@ -563,7 +564,7 @@ class PayrollController extends Controller
             return collect();
         }
 
-        return app(\App\Services\Payroll\StipendCredit::class)->rowsForBatch($batch);
+        return app(StipendCredit::class)->rowsForBatch($batch);
     }
 
     private function payrollActivityLabel(string $action): string
@@ -634,17 +635,17 @@ class PayrollController extends Controller
     {
         $batchId = Hashids::decode($id)[0] ?? 0;
         $batch = PayrollBatch::with([
-            'logs' => fn($q) => $q
+            'logs' => fn ($q) => $q
                 ->select('id', 'batch_id', 'status', 'remarks', 'action_by', 'created_at')
                 ->orderBy('created_at', 'desc'),
             'recipients.scholar.profile:scholar_id,fname,mname,lname,suffix,email,birthdate',
             'recipients.scholar.program:id,name',
-            'recipients.scholar.schoolInfo' => fn($q) => $q
+            'recipients.scholar.schoolInfo' => fn ($q) => $q
                 ->select('id', 'scholar_id', 'campus_id')
                 ->latest('id')
                 ->with('campus:id,name,generated_name,agency_id'),
-            'recipients.stipends' => fn($q) => $q->orderBy('month_no'),
-            'recipients.withhelds' => fn($q) => $q->orderBy('month_no'),
+            'recipients.stipends' => fn ($q) => $q->orderBy('month_no'),
+            'recipients.withhelds' => fn ($q) => $q->orderBy('month_no'),
             'recipients.allowances.allowanceType',
         ])->findOrFail($batchId);
 
@@ -655,7 +656,7 @@ class PayrollController extends Controller
         }
 
         $rows = $this->payrollRecipients($id)
-            ->filter(fn($row) => ! ($row['is_for_removal'] ?? false))
+            ->filter(fn ($row) => ! ($row['is_for_removal'] ?? false))
             ->map(function ($row) {
                 return [
                     ...$row,
@@ -722,7 +723,7 @@ class PayrollController extends Controller
         ]));
 
         $previousExcelPath = $batch->generated_excel_path;
-        $excelName = $filenameBase . '.xlsx';
+        $excelName = $filenameBase.'.xlsx';
         $excelPath = "payroll-generated/{$excelName}";
         $shouldRegenerateExcel = $batch->generated_excel_hash !== $exportHash
             || $batch->generated_excel_path !== $excelPath
@@ -752,50 +753,60 @@ class PayrollController extends Controller
         return Pdf::loadView('exports.payroll_pdf', [
             'batch' => $batch,
             'rows' => $rows,
-            'monthLabels' => collect(range(1, 5))->map(fn($month) => "Month {$month}"),
+            'monthLabels' => collect(range(1, 5))->map(fn ($month) => "Month {$month}"),
             'preparedBy' => $preparedBy,
             'notedBy' => $notedBy,
             'certifiedBy' => $certifiedBy,
         ])
             ->setPaper('legal', 'landscape')
-            ->download($filenameBase . '.pdf');
+            ->download($filenameBase.'.pdf');
     }
 
     public function importHistorical(Request $request): RedirectResponse
     {
-        if (! $this->permissions()->can(Auth::user(), 'payroll.update')) {
-            abort(403, 'Unauthorized');
+        $storedPath = null;
+        try {
+            return WriteGuard::transaction('historical-payroll-import', function () use ($request, &$storedPath) {
+                if (! $this->permissions()->can(Auth::user(), 'payroll.update')) {
+                    abort(403, 'Unauthorized');
+                }
+
+                [$file, $rows, $scholars] = $this->historicalPayrollImports()->validateImport($request);
+                $fileHash = FileHash::uploadedFile($file);
+
+                if (PayrollBatch::where('is_historical', true)->where('import_file_hash', $fileHash)->exists()) {
+                    return redirect()->back()->with('flash', [
+                        'status' => 'info',
+                        'title' => 'Historical Payroll Already Imported',
+                        'message' => 'This exact payroll file was already processed, so no duplicate batches were created.',
+                    ]);
+                }
+
+                $storedPath = $file->store('payroll-historical-imports', 'sensitive');
+
+                [$createdBatches, $createdRecipients] = DB::transaction(function () use ($rows, $scholars, $storedPath, $file, $fileHash) {
+                    return $this->historicalPayrollImports()->store(
+                        $rows,
+                        $scholars,
+                        $storedPath,
+                        $file->getClientOriginalName(),
+                        $this->actorName(),
+                        $fileHash
+                    );
+                });
+
+                return redirect()->back()->with('flash', [
+                    'status' => 'success',
+                    'title' => 'Historical Payroll Imported',
+                    'message' => "{$createdRecipients} recipient(s) imported into {$createdBatches} historical payroll batch(es).",
+                ]);
+            });
+        } catch (\Throwable $exception) {
+            if ($storedPath) {
+                Storage::disk('sensitive')->delete($storedPath);
+            }
+            throw $exception;
         }
-
-        [$file, $rows, $scholars] = $this->historicalPayrollImports()->validateImport($request);
-        $fileHash = FileHash::uploadedFile($file);
-
-        if (PayrollBatch::where('is_historical', true)->where('import_file_hash', $fileHash)->exists()) {
-            return redirect()->back()->with('flash', [
-                'status' => 'info',
-                'title' => 'Historical Payroll Already Imported',
-                'message' => 'This exact payroll file was already processed, so no duplicate batches were created.',
-            ]);
-        }
-
-        $storedPath = $file->store('payroll-historical-imports', 'sensitive');
-
-        [$createdBatches, $createdRecipients] = DB::transaction(function () use ($rows, $scholars, $storedPath, $file, $fileHash) {
-            return $this->historicalPayrollImports()->store(
-                $rows,
-                $scholars,
-                $storedPath,
-                $file->getClientOriginalName(),
-                $this->actorName(),
-                $fileHash
-            );
-        });
-
-        return redirect()->back()->with('flash', [
-            'status' => 'success',
-            'title' => 'Historical Payroll Imported',
-            'message' => "{$createdRecipients} recipient(s) imported into {$createdBatches} historical payroll batch(es).",
-        ]);
     }
 
     public function previewHistorical(Request $request)
@@ -815,7 +826,7 @@ class PayrollController extends Controller
 
             return response()->json([
                 'message' => 'Unable to preview the uploaded payroll file.',
-                'detail' => $exception->getMessage(),
+                'detail' => 'Please check the file format and contact support if the problem continues.',
             ], 422);
         }
 
@@ -923,7 +934,7 @@ class PayrollController extends Controller
             );
 
             if ($data['status'] === 'approved_payroll') {
-                app(\App\Services\Payroll\StipendCredit::class)->ensureForBatch($lockedBatch);
+                app(StipendCredit::class)->ensureForBatch($lockedBatch);
             }
 
             return [
@@ -1036,6 +1047,10 @@ class PayrollController extends Controller
                     : 'The submitted payroll information was already up to date.',
             ]);
         } catch (\Throwable $th) {
+            if ($th instanceof QueryException) {
+                throw $th;
+            }
+
             return redirect()->back()->with('flash', [
                 'status' => 'error',
                 'title' => 'Something went wrong.',
@@ -1087,6 +1102,10 @@ class PayrollController extends Controller
                 'message' => 'Remove this scholar from the payroll before resubmitting.',
             ]);
         } catch (\Throwable $th) {
+            if ($th instanceof QueryException) {
+                throw $th;
+            }
+
             return redirect()->back()->with('flash', [
                 'status' => 'error',
                 'title' => 'Something went wrong.',
@@ -1134,6 +1153,10 @@ class PayrollController extends Controller
                 'message' => 'The scholar is back in the payroll list.',
             ]);
         } catch (\Throwable $th) {
+            if ($th instanceof QueryException) {
+                throw $th;
+            }
+
             return redirect()->back()->with('flash', [
                 'status' => 'error',
                 'title' => 'Something went wrong.',
@@ -1169,6 +1192,10 @@ class PayrollController extends Controller
                     'message' => 'The payroll batch was deleted.',
                 ]);
             } catch (\Throwable $th) {
+                if ($th instanceof QueryException) {
+                    throw $th;
+                }
+
                 return redirect()->back()->with('flash', [
                     'status' => 'error',
                     'title' => 'Something went wrong.',
@@ -1208,6 +1235,10 @@ class PayrollController extends Controller
                 'message' => 'The scholar is no longer included in this payroll.',
             ]);
         } catch (\Throwable $th) {
+            if ($th instanceof QueryException) {
+                throw $th;
+            }
+
             return redirect()->back()->with('flash', [
                 'status' => 'error',
                 'title' => 'Something went wrong.',
@@ -1216,4 +1247,3 @@ class PayrollController extends Controller
         }
     }
 }
-

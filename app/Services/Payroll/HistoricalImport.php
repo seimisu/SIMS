@@ -3,15 +3,15 @@
 namespace App\Services\Payroll;
 
 use App\Models\AllowanceType;
-use App\Models\PayrollBatch;
 use App\Models\BatchRecipient;
+use App\Models\PayrollBatch;
 use App\Models\RecipientAllowance;
 use App\Models\RecipientStipend;
 use App\Models\RecipientWithheld;
 use App\Models\Scholar;
 use App\Models\ScholarTerm;
-use App\Services\Scholar\ScholarStatus;
 use App\Services\Access\UserPermissions;
+use App\Services\Scholar\ScholarStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -141,7 +141,7 @@ class HistoricalImport
         return [
             'file_name' => $file->getClientOriginalName(),
             'row_count' => $rows->count(),
-            'batch_count' => $rows->groupBy(fn ($row) => $row['academic_year'].'|'.$row['term'])->count(),
+            'batch_count' => $this->periodGroups($rows, $scholars)->count(),
             'grand_total' => number_format($rows->sum('grand_total'), 2),
             'total_stipend' => number_format(
                 $rows->sum(fn ($row) => collect(range(1, 5))->sum(fn ($month) => (float) $row["month_{$month}"])),
@@ -152,8 +152,7 @@ class HistoricalImport
                 $rows->sum('learning_materials_amount') + $rows->sum('clothing_amount'),
                 2
             ),
-            'periods' => $rows
-                ->groupBy(fn ($row) => $row['academic_year'].'|'.$row['term'])
+            'periods' => $this->periodGroups($rows, $scholars)
                 ->map(fn ($group) => [
                     'period' => $group->first()['period'],
                     'term' => $group->first()['term'],
@@ -205,6 +204,14 @@ class HistoricalImport
         ];
     }
 
+    private function periodGroups($rows, $scholars)
+    {
+        return $rows->groupBy(fn ($row) => json_encode([
+            $row['academic_year'], $row['term'],
+            $scholars->get(Str::upper($row['spas_no']))?->schoolInfo->first()?->campus?->agency_id,
+        ]));
+    }
+
     public function store($rows, $scholars, string $storedPath, string $originalFileName, ?string $actorName, string $fileHash): array
     {
         $allowanceTypes = AllowanceType::whereIn('code', ['connectivity', 'clothing'])
@@ -212,7 +219,7 @@ class HistoricalImport
             ->keyBy('code');
         $createdBatches = 0;
         $createdRecipients = 0;
-        $periodGroups = $rows->groupBy(fn ($row) => $row['academic_year'].'|'.$row['term']);
+        $periodGroups = $this->periodGroups($rows, $scholars);
 
         foreach ($periodGroups as $groupRows) {
             $firstRow = $groupRows->first();
@@ -222,8 +229,14 @@ class HistoricalImport
             $term = $firstRow['term'];
             $academicYear = $firstRow['academic_year'];
 
+            $suffix = 'HIST';
+            $number = 1;
+            while (PayrollBatch::where('name', $this->names->batchName($region, $term, $academicYear, $suffix))->exists()) {
+                $suffix = 'HIST'.++$number;
+            }
+
             $batch = PayrollBatch::create([
-                'name' => $this->names->batchName($region, $term, $academicYear, 'HIST'),
+                'name' => $this->names->batchName($region, $term, $academicYear, $suffix),
                 'region' => $region,
                 'academic_term' => $term,
                 'term_id' => $this->parser->termIdFromName($term),

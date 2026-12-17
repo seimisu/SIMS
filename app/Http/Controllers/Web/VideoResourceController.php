@@ -5,10 +5,11 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Reference;
 use App\Models\VideoResource;
-use App\Services\Notifications\UserAlerts;
-use App\Services\Library\LibraryAccess;
 use App\Services\Access\UserPermissions;
+use App\Services\Library\LibraryAccess;
+use App\Services\Notifications\UserAlerts;
 use App\Support\FileHash;
+use App\Support\WriteGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -74,79 +75,111 @@ class VideoResourceController extends Controller
 
     public function store(Request $request)
     {
-        $data = $this->validateResource($request);
-        $thumbnail = $request->file('thumbnail');
-        $thumbnailHash = $thumbnail ? FileHash::uploadedFile($thumbnail) : null;
-        $thumbnailPath = $thumbnail ? $thumbnail->store('video-thumbnails', 'public') : null;
+        $savedPath = null;
+        try {
+            $response = WriteGuard::transaction('video-library', function () use ($request, &$savedPath) {
+                $data = $this->validateResource($request);
+                $targets = app(LibraryAccess::class)->authorizeTargets($data['targets'] ?? [], Auth::user());
+                $thumbnail = $request->file('thumbnail');
+                $thumbnailHash = $thumbnail ? FileHash::uploadedFile($thumbnail) : null;
+                $thumbnailPath = $savedPath = $thumbnail ? $thumbnail->store('video-thumbnails', 'public') : null;
 
-        $resource = VideoResource::create([
-            'title' => $data['title'],
-            'description' => $data['description'] ?? null,
-            'video_url' => $data['video_url'],
-            'thumbnail_url' => $data['thumbnail_url'] ?? null,
-            'thumbnail_path' => $thumbnailPath,
-            'thumbnail_hash' => $thumbnailHash,
-            'is_active' => $request->boolean('is_active'),
-            'published_at' => $request->boolean('publish_now') ? now() : null,
-            'created_by' => Auth::id(),
-        ]);
+                $resource = VideoResource::create([
+                    'title' => $data['title'],
+                    'description' => $data['description'] ?? null,
+                    'video_url' => $data['video_url'],
+                    'thumbnail_url' => $data['thumbnail_url'] ?? null,
+                    'thumbnail_path' => $thumbnailPath,
+                    'thumbnail_hash' => $thumbnailHash,
+                    'is_active' => $request->boolean('is_active'),
+                    'published_at' => $request->boolean('publish_now') ? now() : null,
+                    'created_by' => Auth::id(),
+                ]);
 
-        $this->syncTargets($resource, app(LibraryAccess::class)->authorizeTargets($data['targets'] ?? [], Auth::user()));
-        app(UserAlerts::class)->notifyRegionalAndScholarshipStaff(
-            'video_added',
-            'New video added',
-            "{$resource->title} was added to the video library.",
-            '/video-resources',
-            'video_resources',
-            $resource->id
-        );
+                $this->syncTargets($resource, $targets);
+                app(UserAlerts::class)->notifyRegionalAndScholarshipStaff(
+                    'video_added',
+                    'New video added',
+                    "{$resource->title} was added to the video library.",
+                    '/video-resources',
+                    'video_resources',
+                    $resource->id
+                );
 
-        return back()->with('flash', [
-            'status' => 'success',
-            'title' => 'Video Resource Created',
-            'message' => 'The video resource is now available based on its selected audience.',
-        ]);
+                return back()->with('flash', [
+                    'status' => 'success',
+                    'title' => 'Video Resource Created',
+                    'message' => 'The video resource is now available based on its selected audience.',
+                ]);
+            });
+        } catch (\Throwable $exception) {
+            if ($savedPath) {
+                Storage::disk('public')->delete($savedPath);
+            }
+            throw $exception;
+        }
+
+        return $response;
     }
 
     public function update(Request $request, VideoResource $videoResource)
     {
-        $data = $this->validateResource($request);
-        $payload = [
-            'title' => $data['title'],
-            'description' => $data['description'] ?? null,
-            'video_url' => $data['video_url'],
-            'thumbnail_url' => $data['thumbnail_url'] ?? null,
-            'is_active' => $request->boolean('is_active'),
-            'published_at' => $request->boolean('publish_now')
-                ? ($videoResource->published_at ?? now())
-                : null,
-            'updated_by' => Auth::id(),
-        ];
+        $savedPath = null;
+        $oldPath = $videoResource->thumbnail_path;
+        try {
+            $response = WriteGuard::transaction('video-library', function () use ($request, $videoResource, &$savedPath, &$oldPath) {
+                $videoResource->refresh();
+                $oldPath = $videoResource->thumbnail_path;
+                $data = $this->validateResource($request);
+                $targets = app(LibraryAccess::class)->authorizeTargets($data['targets'] ?? [], Auth::user());
+                $payload = [
+                    'title' => $data['title'],
+                    'description' => $data['description'] ?? null,
+                    'video_url' => $data['video_url'],
+                    'thumbnail_url' => $data['thumbnail_url'] ?? null,
+                    'is_active' => $request->boolean('is_active'),
+                    'published_at' => $request->boolean('publish_now')
+                        ? ($videoResource->published_at ?? now())
+                        : null,
+                    'updated_by' => Auth::id(),
+                ];
 
-        if ($request->hasFile('thumbnail')) {
-            Storage::disk('public')->delete($videoResource->thumbnail_path);
-            $thumbnail = $request->file('thumbnail');
-            $payload['thumbnail_path'] = $thumbnail->store('video-thumbnails', 'public');
-            $payload['thumbnail_hash'] = FileHash::uploadedFile($thumbnail);
+                if ($request->hasFile('thumbnail')) {
+
+                    $thumbnail = $request->file('thumbnail');
+                    $payload['thumbnail_path'] = $savedPath = $thumbnail->store('video-thumbnails', 'public');
+                    $payload['thumbnail_hash'] = FileHash::uploadedFile($thumbnail);
+                }
+
+                $videoResource->update($payload);
+
+                $this->syncTargets($videoResource, $targets);
+                app(UserAlerts::class)->notifyRegionalAndScholarshipStaff(
+                    'video_updated',
+                    'Video updated',
+                    "{$videoResource->title} was updated in the video library.",
+                    '/video-resources',
+                    'video_resources',
+                    $videoResource->id
+                );
+
+                return back()->with('flash', [
+                    'status' => 'success',
+                    'title' => 'Video Resource Updated',
+                    'message' => 'The video resource details and availability were updated.',
+                ]);
+            });
+        } catch (\Throwable $exception) {
+            if ($savedPath) {
+                Storage::disk('public')->delete($savedPath);
+            }
+            throw $exception;
+        }
+        if ($savedPath && $oldPath) {
+            Storage::disk('public')->delete($oldPath);
         }
 
-        $videoResource->update($payload);
-
-        $this->syncTargets($videoResource, app(LibraryAccess::class)->authorizeTargets($data['targets'] ?? [], Auth::user()));
-        app(UserAlerts::class)->notifyRegionalAndScholarshipStaff(
-            'video_updated',
-            'Video updated',
-            "{$videoResource->title} was updated in the video library.",
-            '/video-resources',
-            'video_resources',
-            $videoResource->id
-        );
-
-        return back()->with('flash', [
-            'status' => 'success',
-            'title' => 'Video Resource Updated',
-            'message' => 'The video resource details and availability were updated.',
-        ]);
+        return $response;
     }
 
     public function destroy(VideoResource $videoResource)

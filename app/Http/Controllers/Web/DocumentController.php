@@ -8,11 +8,12 @@ use App\Models\DocumentCategory;
 use App\Models\Reference;
 use App\Rules\LibraryFile;
 use App\Rules\UniqueName;
-use App\Services\Notifications\UserAlerts;
-use App\Services\Library\LibraryAccess;
-use App\Services\Library\DocumentAccess;
 use App\Services\Access\UserPermissions;
+use App\Services\Library\DocumentAccess;
+use App\Services\Library\LibraryAccess;
+use App\Services\Notifications\UserAlerts;
 use App\Support\FileHash;
+use App\Support\WriteGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -84,107 +85,138 @@ class DocumentController extends Controller
 
     public function store(Request $request)
     {
-        $data = $this->validateDocument($request);
-        $file = $request->file('file');
-        $fileHash = FileHash::uploadedFile($file);
+        $savedPath = null;
+        try {
+            $response = WriteGuard::transaction('document-library', function () use ($request, &$savedPath) {
+                $data = $this->validateDocument($request);
+                $targets = app(LibraryAccess::class)->authorizeTargets($data['targets'] ?? [], Auth::user());
+                $file = $request->file('file');
+                $fileHash = FileHash::uploadedFile($file);
 
-        if (Document::where('file_hash', $fileHash)->exists()) {
-            return back()->with('flash', [
-                'status' => 'info',
-                'title' => 'Document Already Uploaded',
-                'message' => 'This exact document file already exists in the library.',
-            ]);
+                if (Document::where('file_hash', $fileHash)->exists()) {
+                    return back()->with('flash', [
+                        'status' => 'info',
+                        'title' => 'Document Already Uploaded',
+                        'message' => 'This exact document file already exists in the library.',
+                    ]);
+                }
+
+                $path = $savedPath = $file->store('documents', 'sensitive');
+
+                $document = Document::create([
+                    'document_category_id' => $data['category_id'] ?? null,
+                    'title' => $data['title'],
+                    'description' => $data['description'] ?? null,
+                    'file_path' => $path,
+                    'original_filename' => $file->getClientOriginalName(),
+                    'file_hash' => $fileHash,
+                    'mime_type' => $file->getMimeType(),
+                    'file_size' => $file->getSize(),
+                    'is_active' => $request->boolean('is_active'),
+                    'published_at' => $request->boolean('publish_now') ? now() : null,
+                    'uploaded_by' => Auth::id(),
+                ]);
+
+                $this->syncTargets($document, $targets);
+                app(UserAlerts::class)->notifyRegionalAndScholarshipStaff(
+                    'downloadable_added',
+                    'New downloadable added',
+                    "{$document->title} was added to the document library.",
+                    '/documents',
+                    'documents',
+                    $document->id,
+                    Auth::id()
+                );
+
+                return back()->with('flash', [
+                    'status' => 'success',
+                    'title' => 'Document Uploaded',
+                    'message' => 'The document is now available based on its selected audience.',
+                ]);
+            });
+        } catch (\Throwable $exception) {
+            if ($savedPath) {
+                Storage::disk('sensitive')->delete($savedPath);
+            }
+            throw $exception;
         }
 
-        $path = $file->store('documents', 'sensitive');
-
-        $document = Document::create([
-            'document_category_id' => $data['category_id'] ?? null,
-            'title' => $data['title'],
-            'description' => $data['description'] ?? null,
-            'file_path' => $path,
-            'original_filename' => $file->getClientOriginalName(),
-            'file_hash' => $fileHash,
-            'mime_type' => $file->getMimeType(),
-            'file_size' => $file->getSize(),
-            'is_active' => $request->boolean('is_active'),
-            'published_at' => $request->boolean('publish_now') ? now() : null,
-            'uploaded_by' => Auth::id(),
-        ]);
-
-        $this->syncTargets($document, app(LibraryAccess::class)->authorizeTargets($data['targets'] ?? [], Auth::user()));
-        app(UserAlerts::class)->notifyRegionalAndScholarshipStaff(
-            'downloadable_added',
-            'New downloadable added',
-            "{$document->title} was added to the document library.",
-            '/documents',
-            'documents',
-            $document->id,
-            Auth::id()
-        );
-
-        return back()->with('flash', [
-            'status' => 'success',
-            'title' => 'Document Uploaded',
-            'message' => 'The document is now available based on its selected audience.',
-        ]);
+        return $response;
     }
 
     public function update(Request $request, Document $document)
     {
-        app(DocumentAccess::class)->authorize($document, $request->user());
-        $data = $this->validateDocument($request, $document);
+        $savedPath = null;
+        $oldPath = $document->file_path;
+        try {
+            $response = WriteGuard::transaction('document-library', function () use ($request, $document, &$savedPath, &$oldPath) {
+                $document->refresh();
+                $oldPath = $document->file_path;
+                app(DocumentAccess::class)->authorize($document, $request->user());
+                $data = $this->validateDocument($request, $document);
 
-        $payload = [
-            'document_category_id' => $data['category_id'] ?? null,
-            'title' => $data['title'],
-            'description' => $data['description'] ?? null,
-            'is_active' => $request->boolean('is_active'),
-            'published_at' => $request->boolean('publish_now')
-                ? ($document->published_at ?? now())
-                : null,
-            'updated_by' => Auth::id(),
-        ];
+                $targets = app(LibraryAccess::class)->authorizeTargets($data['targets'] ?? [], Auth::user());
+                $payload = [
+                    'document_category_id' => $data['category_id'] ?? null,
+                    'title' => $data['title'],
+                    'description' => $data['description'] ?? null,
+                    'is_active' => $request->boolean('is_active'),
+                    'published_at' => $request->boolean('publish_now')
+                        ? ($document->published_at ?? now())
+                        : null,
+                    'updated_by' => Auth::id(),
+                ];
 
-        if ($request->hasFile('file')) {
-            $file = $request->file('file');
-            $fileHash = FileHash::uploadedFile($file);
+                if ($request->hasFile('file')) {
+                    $file = $request->file('file');
+                    $fileHash = FileHash::uploadedFile($file);
 
-            if (Document::where('file_hash', $fileHash)->whereKeyNot($document->id)->exists()) {
+                    if (Document::where('file_hash', $fileHash)->whereKeyNot($document->id)->exists()) {
+                        return back()->with('flash', [
+                            'status' => 'info',
+                            'title' => 'Document Already Uploaded',
+                            'message' => 'This exact document file already exists in the library.',
+                        ]);
+                    }
+
+                    $payload = array_merge($payload, [
+                        'file_path' => $savedPath = $file->store('documents', 'sensitive'),
+                        'original_filename' => $file->getClientOriginalName(),
+                        'file_hash' => $fileHash,
+                        'mime_type' => $file->getMimeType(),
+                        'file_size' => $file->getSize(),
+                    ]);
+                }
+
+                $document->update($payload);
+                $this->syncTargets($document, $targets);
+                app(UserAlerts::class)->notifyRegionalAndScholarshipStaff(
+                    'downloadable_updated',
+                    'Downloadable updated',
+                    "{$document->title} was updated in the document library.",
+                    '/documents',
+                    'documents',
+                    $document->id,
+                    Auth::id()
+                );
+
                 return back()->with('flash', [
-                    'status' => 'info',
-                    'title' => 'Document Already Uploaded',
-                    'message' => 'This exact document file already exists in the library.',
+                    'status' => 'success',
+                    'title' => 'Document Updated',
+                    'message' => 'The document details and availability were updated.',
                 ]);
+            });
+        } catch (\Throwable $exception) {
+            if ($savedPath) {
+                Storage::disk('sensitive')->delete($savedPath);
             }
-
-            Storage::disk('sensitive')->delete($document->file_path);
-            $payload = array_merge($payload, [
-                'file_path' => $file->store('documents', 'sensitive'),
-                'original_filename' => $file->getClientOriginalName(),
-                'file_hash' => $fileHash,
-                'mime_type' => $file->getMimeType(),
-                'file_size' => $file->getSize(),
-            ]);
+            throw $exception;
+        }
+        if ($savedPath && $oldPath) {
+            Storage::disk('sensitive')->delete($oldPath);
         }
 
-        $document->update($payload);
-        $this->syncTargets($document, app(LibraryAccess::class)->authorizeTargets($data['targets'] ?? [], Auth::user()));
-        app(UserAlerts::class)->notifyRegionalAndScholarshipStaff(
-            'downloadable_updated',
-            'Downloadable updated',
-            "{$document->title} was updated in the document library.",
-            '/documents',
-            'documents',
-            $document->id,
-            Auth::id()
-        );
-
-        return back()->with('flash', [
-            'status' => 'success',
-            'title' => 'Document Updated',
-            'message' => 'The document details and availability were updated.',
-        ]);
+        return $response;
     }
 
     public function destroy(Document $document)

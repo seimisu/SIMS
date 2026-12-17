@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Services\Access\UserPermissions;
 use App\Services\Locations;
 use App\Services\Scholar\Management\ActivationEmail;
 use App\Services\Scholar\Management\ScholarDetails;
@@ -12,7 +13,7 @@ use App\Services\Scholar\Management\ScholarUpdates;
 use App\Services\Scholar\Requests\GradeRequests;
 use App\Services\Scholar\Requests\LandbankRequests;
 use App\Services\Scholar\Requests\ProfileRequests;
-use App\Services\Access\UserPermissions;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -146,7 +147,7 @@ class ScholarManagementController extends Controller
                 'school' => 'required',
                 'course' => 'required',
                 'curriculum' => 'required',
-                'schoolId' => 'nullable',
+                'schoolId' => ['nullable', 'integer', 'min:1'],
                 'guardian_name' => 'nullable|string|max:255',
                 'guardian_id_no' => 'nullable|string|max:255',
                 'guardian_place_issue' => 'nullable|string|max:255',
@@ -168,6 +169,10 @@ class ScholarManagementController extends Controller
 
             return redirect()->back()->with('flash', $flash);
         } catch (\Throwable $th) {
+            if ($th instanceof QueryException) {
+                throw $th;
+            }
+
             return redirect()->back()->with('flash', [
                 'status' => 'error',
                 'title' => 'Save Failed',
@@ -182,6 +187,9 @@ class ScholarManagementController extends Controller
             $decodedId = Hashids::decode($id)[0] ?? 0;
             $flash = app(ActivationEmail::class)->sendActivationLink($decodedId);
         } catch (\Throwable $th) {
+            if ($th instanceof QueryException) {
+                throw $th;
+            }
             $flash = [
                 'status' => 'error',
                 'title' => 'Activation Email Failed',
@@ -198,8 +206,6 @@ class ScholarManagementController extends Controller
         $request->validate([
             'password' => ['required', 'string'],
         ]);
-
-
 
         $user = Auth::user();
         $permissions = app(UserPermissions::class);

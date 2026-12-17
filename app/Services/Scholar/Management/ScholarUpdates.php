@@ -3,55 +3,58 @@
 namespace App\Services\Scholar\Management;
 
 use App\Models\ActivityLog;
-use App\Models\Status;
 use App\Models\Scholar;
+use App\Models\Status;
 use App\Services\Scholar\ScholarStatus;
 use Carbon\Carbon;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class ScholarUpdates
 {
     public function updatePersonal(int $scholarId, array $data): array
     {
-        $scholar = Scholar::findOrFail($scholarId);
-        $slice = data_get($data, 'fulladdress.id')
-            ? explode('-', data_get($data, 'fulladdress.id'))
-            : null;
-        $sliceCurrent = data_get($data, 'fulladdressCurrent.id')
-            ? explode('-', data_get($data, 'fulladdressCurrent.id'))
-            : null;
+        return DB::connection('pgsql')->transaction(function () use ($scholarId, $data) {
+            $scholar = Scholar::findOrFail($scholarId);
+            $slice = data_get($data, 'fulladdress.id')
+                ? explode('-', data_get($data, 'fulladdress.id'))
+                : null;
+            $sliceCurrent = data_get($data, 'fulladdressCurrent.id')
+                ? explode('-', data_get($data, 'fulladdressCurrent.id'))
+                : null;
 
-        $statusName = data_get($data, 'status.name') ?? data_get($data, 'status.id');
-        $status = $this->scholarStatus($statusName);
+            $statusName = data_get($data, 'status.name') ?? data_get($data, 'status.id');
+            $status = $this->scholarStatus($statusName);
 
-        if (filled($statusName) && ! $status) {
-            throw new \InvalidArgumentException("Status '{$statusName}' was not found as an active scholar status.");
-        }
+            if (filled($statusName) && ! $status) {
+                throw new \InvalidArgumentException("Status '{$statusName}' was not found as an active scholar status.");
+            }
 
-        $scholar->update([
-            'program_id' => data_get($data, 'program.id', $scholar->program_id),
-            'type_id' => data_get($data, 'sub_program.id', $scholar->type_id),
-            'award_year' => isset($data['award_year'])
-                ? Carbon::parse($data['award_year'])->format('Y') + 1
-                : $scholar->award_year,
-            'status_id' => $status?->id ?? $scholar->status_id,
-            'academic_status' => $status ? Str::upper($status->name) : Str::upper($scholar->academic_status ?? 'NEW'),
-        ]);
+            $scholar->update([
+                'program_id' => data_get($data, 'program.id', $scholar->program_id),
+                'type_id' => data_get($data, 'sub_program.id', $scholar->type_id),
+                'award_year' => isset($data['award_year'])
+                    ? Carbon::parse($data['award_year'])->format('Y') + 1
+                    : $scholar->award_year,
+                'status_id' => $status?->id ?? $scholar->status_id,
+                'academic_status' => $status ? Str::upper($status->name) : Str::upper($scholar->academic_status ?? 'NEW'),
+            ]);
 
-        $this->updateProfile($scholar, $scholarId, $data);
-        $this->updateAddress($scholar, $scholarId, $data, $slice);
-        $this->updateAddressCurrent($scholar, $scholarId, $data, $sliceCurrent);
-        $this->updateSchool($scholar, $scholarId, $data);
-        $this->updateLandbank($scholar, $scholarId, $data);
-        $this->updateGuardian($scholar, $data);
+            $this->updateProfile($scholar, $scholarId, $data);
+            $this->updateAddress($scholar, $scholarId, $data, $slice);
+            $this->updateAddressCurrent($scholar, $scholarId, $data, $sliceCurrent);
+            $this->updateSchool($scholar, $scholarId, $data);
+            $this->updateLandbank($scholar, $scholarId, $data);
+            $this->updateGuardian($scholar, $data);
 
-        return [
-            'status' => 'success',
-            'title' => 'Scholar Updated',
-            'message' => 'Scholar information successfully updated.',
-        ];
+            return [
+                'status' => 'success',
+                'title' => 'Scholar Updated',
+                'message' => 'Scholar information successfully updated.',
+            ];
+        });
     }
 
     private function updateProfile(Scholar $scholar, int $scholarId, array $data): void
@@ -136,17 +139,12 @@ class ScholarUpdates
             return;
         }
 
-        $school = $scholar->schoolInfo()->updateOrCreate(
-            [
-                'id' => $data['schoolId'],
-                'scholar_id' => $scholar->id,
-            ],
-            [
-                'campus_id' => data_get($data, 'school.id'),
-                'campus_course_id' => data_get($data, 'course.id'),
-                'curriculum_id' => data_get($data, 'curriculum.id'),
-            ]
-        );
+        $school = $scholar->schoolInfo()->findOrFail($data['schoolId']);
+        $school->fill([
+            'campus_id' => data_get($data, 'school.id'),
+            'campus_course_id' => data_get($data, 'course.id'),
+            'curriculum_id' => data_get($data, 'curriculum.id'),
+        ])->save();
 
         if ($school->wasChanged()) {
             $changes = Arr::except($school->getChanges(), ['updated_at']);
@@ -214,17 +212,19 @@ class ScholarUpdates
 
     public function transferSchool(int $scholarId, array $data): array
     {
-        $scholar = Scholar::findOrFail($scholarId);
+        return DB::connection('pgsql')->transaction(function () use ($scholarId, $data) {
+            $scholar = Scholar::findOrFail($scholarId);
 
-        $scholar->schoolInfo()->create([
-            'campus_id' => $data['school']['id'],
-            'campus_course_id' => $data['course']['id'],
-        ]);
+            $scholar->schoolInfo()->create([
+                'campus_id' => $data['school']['id'],
+                'campus_course_id' => $data['course']['id'],
+            ]);
 
-        return [
-            'status' => 'success',
-            'title' => 'Course Transferred',
-            'message' => 'Course transfer successful.',
-        ];
+            return [
+                'status' => 'success',
+                'title' => 'Course Transferred',
+                'message' => 'Course transfer successful.',
+            ];
+        });
     }
 }
