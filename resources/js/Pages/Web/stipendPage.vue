@@ -1456,13 +1456,6 @@ const historicalImportFormData = () => {
     const formData = new FormData();
     formData.append("payroll_file", historicalImportFile.value);
 
-    const csrfToken = document
-        .querySelector('meta[name="csrf-token"]')
-        ?.getAttribute("content");
-    if (csrfToken) {
-        formData.append("_token", csrfToken);
-    }
-
     return formData;
 };
 
@@ -1480,17 +1473,12 @@ const previewHistoricalImport = async () => {
     previewingHistoricalImport.value = true;
 
     try {
-        const csrfToken = document
-            .querySelector('meta[name="csrf-token"]')
-            ?.getAttribute("content");
         const response = await axios.post(
             historicalImportPreviewUrl.value,
             formData,
             {
                 headers: {
                     Accept: "application/json",
-                    "Content-Type": "multipart/form-data",
-                    ...(csrfToken ? { "X-CSRF-TOKEN": csrfToken } : {}),
                 },
             },
         );

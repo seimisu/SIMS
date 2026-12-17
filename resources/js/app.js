@@ -1,3 +1,4 @@
+import "./bootstrap";
 import "../css/app.css";
 
 import "primeicons/primeicons.css";
@@ -14,6 +15,21 @@ import ToastService from "primevue/toastservice";
 import ConfirmationService from "primevue/confirmationservice";
 import VCalendar from "v-calendar";
 import "v-calendar/style.css";
+// Keep generated routes on the origin serving this application.
+const routeConfig = {
+    ...(window.Ziggy ?? Ziggy),
+    url: window.location.origin,
+    port: window.location.port || null,
+};
+window.Ziggy = routeConfig;
+
+router.on("invalid", (event) => {
+    if (event.detail.response.status === 419) {
+        event.preventDefault();
+        window.alert("Your session expired. Reload the page and sign in again before retrying. Unsaved changes may be lost when you reload.");
+    }
+});
+
 const appName = import.meta.env.VITE_APP_NAME || "SIMS";
 
 function installRequestButtonState() {
@@ -162,7 +178,7 @@ createInertiaApp({
             .use(ToastService)
             .use(ConfirmationService)
             .use(VCalendar, {})
-            .use(ZiggyVue, Ziggy)
+            .use(ZiggyVue, routeConfig)
             .mount(el);
     },
     progress: {

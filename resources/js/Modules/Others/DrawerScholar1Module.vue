@@ -2940,6 +2940,7 @@
     </Dialog>
 </template>
 <script setup>
+import axios from "axios";
 import {
     IconCopy,
     IconBook2,
@@ -3503,30 +3504,10 @@ const revealLandbank = async () => {
     loading.value.revealLandbank = true;
 
     try {
-        const token = document
-            .querySelector('meta[name="csrf-token"]')
-            ?.getAttribute("content");
-        const response = await fetch(
+        const { data: payload } = await axios.post(
             route("scholars.landbank.reveal", { id: scholarId }),
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Accept: "application/json",
-                    "X-CSRF-TOKEN": token ?? "",
-                },
-                body: JSON.stringify({
-                    password: landbankPassword.value,
-                }),
-            },
+            { password: landbankPassword.value },
         );
-        const payload = await response.json().catch(() => ({}));
-
-        if (!response.ok) {
-            throw new Error(
-                payload.message || "Unable to reveal Landbank details.",
-            );
-        }
 
         if (!payload.account_name && !payload.account_number) {
             throw new Error("No Landbank account details were found.");
@@ -3548,7 +3529,7 @@ const revealLandbank = async () => {
         toast.add({
             severity: "error",
             summary: "Unable to reveal Landbank details",
-            detail: error.message,
+            detail: error.response?.data?.message ?? error.message,
             life: 3000,
         });
     } finally {

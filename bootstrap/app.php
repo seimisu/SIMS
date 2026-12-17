@@ -33,6 +33,15 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->respond(function ($response) {
+            if ($response->getStatusCode() === 419) {
+                return response()->json([
+                    'message' => 'Your session expired. Reload the page and sign in again before retrying.',
+                ], 419);
+            }
+
+            return $response;
+        });
         $exceptions->render(function (UniqueConstraintViolationException $exception, Request $request) {
             $field = DuplicateNames::constraintField($exception->getMessage());
             if ($field === null) {
